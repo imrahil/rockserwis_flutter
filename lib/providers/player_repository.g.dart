@@ -41,7 +41,7 @@ final class PlayerRepositoryProvider
   }
 }
 
-String _$playerRepositoryHash() => r'21c9cd3f8a8866c1239bfc4567ad7fa42a43dd60';
+String _$playerRepositoryHash() => r'd488bcaa30368674bb743c306c0a4affb8416986';
 
 abstract class _$PlayerRepository extends $Notifier<EpisodePlayerState> {
   EpisodePlayerState build();

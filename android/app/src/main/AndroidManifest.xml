@@ -61,6 +61,13 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
+
+        <!-- Serves podcast artwork to Android Auto, which shows list images only
+             from content:// URIs. Read-only, and only for images from rockserwis.fm. -->
+        <provider
+            android:name="com.imrahil.rockserwis_podcaster.ArtworkProvider"
+            android:authorities="com.imrahil.rockserwis_podcaster.artwork"
+            android:exported="true" />
     </application>
 
     <!-- Required to query activities that can process text, see:
