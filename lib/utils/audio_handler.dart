@@ -83,34 +83,11 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   MyAudioHandler() {
-    _player.playbackEventStream.listen((event) {
-      playbackState.add(playbackState.value.copyWith(
-        controls: [
-          MediaControl.rewind,
-          if (_player.playing) MediaControl.pause else MediaControl.play,
-          MediaControl.stop,
-          MediaControl.fastForward,
-        ],
-        systemActions: const {
-          MediaAction.seek,
-          MediaAction.seekForward,
-          MediaAction.seekBackward,
-        },
-        androidCompactActionIndices: const [0, 1, 3],
-        processingState: const {
-          ProcessingState.idle: AudioProcessingState.idle,
-          ProcessingState.loading: AudioProcessingState.loading,
-          ProcessingState.buffering: AudioProcessingState.buffering,
-          ProcessingState.ready: AudioProcessingState.ready,
-          ProcessingState.completed: AudioProcessingState.completed,
-        }[_player.processingState]!,
-        playing: _player.playing,
-        updatePosition: _player.position,
-        bufferedPosition: _player.bufferedPosition,
-        speed: _player.speed,
-        queueIndex: event.currentIndex,
-      ));
-    });
+    _player.playbackEventStream.listen((_) => _broadcastState());
+    // just_audio reports a play request through `playing` right away, before
+    // any playback event: publish it at once, so controllers such as Android
+    // Auto see playback starting instead of a paused episode.
+    _player.playingStream.listen((_) => _broadcastState());
 
     _player.playerStateStream.listen(_updateIdleTimer);
 
@@ -129,8 +106,45 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     });
 
     _player.durationStream.listen((duration) {
-      mediaItem.add(mediaItem.value?.copyWith(duration: duration));
+      final item = mediaItem.value?.copyWith(duration: duration);
+      mediaItem.add(item);
+      if (item != null && queue.value.isNotEmpty) queue.add([item]);
     });
+  }
+
+  /// Publishes the player's state to the media session (notification,
+  /// Android Auto, lock screen, the app's own UI).
+  void _broadcastState() {
+    playbackState.add(playbackState.value.copyWith(
+      controls: [
+        MediaControl.rewind,
+        if (_player.playing) MediaControl.pause else MediaControl.play,
+        MediaControl.stop,
+        MediaControl.fastForward,
+      ],
+      systemActions: const {
+        MediaAction.seek,
+        MediaAction.seekForward,
+        MediaAction.seekBackward,
+      },
+      androidCompactActionIndices: const [0, 1, 3],
+      processingState: const {
+        ProcessingState.idle: AudioProcessingState.idle,
+        ProcessingState.loading: AudioProcessingState.loading,
+        ProcessingState.buffering: AudioProcessingState.buffering,
+        ProcessingState.ready: AudioProcessingState.ready,
+        ProcessingState.completed: AudioProcessingState.completed,
+      }[_player.processingState]!,
+      playing: _player.playing,
+      updatePosition: _player.position,
+      bufferedPosition: _player.bufferedPosition,
+      speed: _player.speed,
+      // The queue holds just the current episode (see setAudioSource).
+      // Android Auto uses this index to find the playing item (and to show
+      // its "Now playing" button), so it must never point outside the queue,
+      // as it did when no queue was published.
+      queueIndex: queue.value.isEmpty ? null : 0,
+    ));
   }
 
   @override
@@ -235,15 +249,30 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
 
   /// Loads [source] for [item]. Returns whether it loaded; if it failed
   /// because of an error, [playbackErrors] has reported it.
+  ///
+  /// With [playWhenReady], playback is requested before loading, so the
+  /// media session goes from connecting / buffering straight to playing.
+  /// Playing only after loading reports the episode as paused in between,
+  /// which can keep Android Auto on its browse list instead of opening its
+  /// player.
   Future<bool> setAudioSource(
     AudioSource source,
     MediaItem item,
-    Duration initialPosition,
-  ) async {
+    Duration initialPosition, {
+    bool playWhenReady = false,
+  }) async {
     _sourceRequested = true;
     _source = source;
     mediaItem.add(item);
+    queue.add([item]);
 
+    if (playWhenReady) {
+      // play() completes only when playback pauses, so don't wait for it. A
+      // failed load pauses again (see _onPlaybackError).
+      unawaited(_player.play().catchError((Object e, StackTrace st) {
+        logger.e('Could not start playback', error: e, stackTrace: st);
+      }));
+    }
     return _load(source, initialPosition);
   }
 

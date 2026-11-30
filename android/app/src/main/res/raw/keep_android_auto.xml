@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Android Auto tab icons are referenced only by android.resource:// URIs
+     built in Dart (MediaLibrary.drawableUri), so the release resource shrinker
+     can't see that they are used. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_auto_*" />

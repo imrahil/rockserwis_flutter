@@ -87,7 +87,7 @@ void main() {
     library = MediaLibrary(
       loadPodcasts: () async => podcasts,
       loadEpisodes: () async => episodes,
-      imageUrl: (path) => 'https://example.test/$path',
+      artworkUri: (path) => Uri.parse('https://example.test/$path'),
       isLoggedIn: () => loggedIn,
       playEpisode: (episode) async => played.add(episode),
     );
@@ -106,6 +106,26 @@ void main() {
         MediaLibrary.allPodcastsId,
       ]);
       expect(root.every((item) => item.playable == false), isTrue);
+    });
+
+    test('tabs have icons, and podcast tabs show a grid', () async {
+      final root = await library.getChildren(AudioService.browsableRootId);
+      const browsableStyle =
+          'android.media.browse.CONTENT_STYLE_BROWSABLE_HINT';
+      const playableStyle = 'android.media.browse.CONTENT_STYLE_PLAYABLE_HINT';
+
+      expect(root.map((item) => item.artUri.toString()), [
+        'android.resource://com.imrahil.rockserwis_podcaster/drawable/ic_auto_recent',
+        'android.resource://com.imrahil.rockserwis_podcaster/drawable/ic_auto_favorite',
+        'android.resource://com.imrahil.rockserwis_podcaster/drawable/ic_auto_star',
+        'android.resource://com.imrahil.rockserwis_podcaster/drawable/ic_auto_podcasts',
+      ]);
+      expect(root.map((item) => item.extras), [
+        {playableStyle: 1},
+        {playableStyle: 1},
+        {browsableStyle: 2},
+        {browsableStyle: 2},
+      ]);
     });
 
     test('root asks to sign in when logged out', () async {
@@ -155,9 +175,32 @@ void main() {
       expect(items.every((item) => item.playable == true), isTrue);
     });
 
+    test('podcast folder groups its episodes by year', () async {
+      const groupTitle = 'android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT';
+
+      final items = await library.getChildren('podcast:2');
+
+      expect(ids(items), ['episode:20', 'episode:21']);
+      expect(items.map((item) => item.extras![groupTitle]), ['2026', '2025']);
+      // Groups don't replace the completion status.
+      expect(items.first.extras!['android.media.extra.PLAYBACK_STATUS'], 2);
+    });
+
     test('unknown IDs have no children', () async {
       expect(await library.getChildren('podcast:999'), isEmpty);
       expect(await library.getChildren('nonsense'), isEmpty);
+    });
+  });
+
+  group('artwork', () {
+    test('content URIs carry the image URL as one path segment', () {
+      final uri = MediaLibrary.contentArtworkUri(
+        'https://rockserwis.fm/img/a b.jpg?v=2',
+      );
+
+      expect(uri.scheme, 'content');
+      expect(uri.host, 'com.imrahil.rockserwis_podcaster.artwork');
+      expect(uri.pathSegments, ['https://rockserwis.fm/img/a b.jpg?v=2']);
     });
   });
 

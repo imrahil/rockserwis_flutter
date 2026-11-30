@@ -19,13 +19,17 @@ import 'package:rockserwis_podcaster/utils/logger.dart';
 ///
 /// Playable items have the ID `episode:<episodeId>`.
 ///
+/// Tabs have monochrome icons (vector drawables in the app's resources),
+/// podcasts are shown as a grid of covers and episodes as lists, with a
+/// podcast's episodes grouped by year.
+///
 /// The data access is passed in as functions, so the tree can be built (and
 /// tested) without Riverpod or ObjectBox.
 class MediaLibrary {
   MediaLibrary({
     required this.loadPodcasts,
     required this.loadEpisodes,
-    required this.imageUrl,
+    required this.artworkUri,
     required this.isLoggedIn,
     required this.playEpisode,
   });
@@ -33,8 +37,9 @@ class MediaLibrary {
   final Future<List<Podcast>> Function() loadPodcasts;
   final Future<List<Episode>> Function() loadEpisodes;
 
-  /// Turns a relative image path from the API into a full URL.
-  final String Function(String path) imageUrl;
+  /// Turns a relative image path from the API into a URI Android Auto can
+  /// load: see [contentArtworkUri].
+  final Uri Function(String path) artworkUri;
   final bool Function() isLoggedIn;
   final Future<void> Function(Episode episode) playEpisode;
 
@@ -54,6 +59,22 @@ class MediaLibrary {
   /// Episodes get this `updatedAt` when synced, so it means "never played".
   static final neverPlayedDate = DateTime.utc(2000, 1, 1);
 
+  /// The app's package name, for resource URIs.
+  static const packageName = 'com.imrahil.rockserwis_podcaster';
+
+  /// Authority of the app's ArtworkProvider (see the Android manifest).
+  static const artworkAuthority = '$packageName.artwork';
+
+  /// A content:// URI under which the app's ArtworkProvider serves the
+  /// image at [url]. Android Auto shows artwork in its lists only from
+  /// content:// (or android.resource://) URIs, not from https ones.
+  static Uri contentArtworkUri(String url) =>
+      Uri(scheme: 'content', host: artworkAuthority, pathSegments: [url]);
+
+  /// A URI for one of the app's drawable resources.
+  static Uri drawableUri(String name) =>
+      Uri.parse('android.resource://$packageName/drawable/$name');
+
   /// Extras understood by Android Auto, see androidx.media.utils.MediaConstants.
   static const _completionStatusKey = 'android.media.extra.PLAYBACK_STATUS';
   static const _completionPercentageKey =
@@ -62,12 +83,22 @@ class MediaLibrary {
   static const _partiallyPlayed = 1;
   static const _fullyPlayed = 2;
 
-  /// Show both folders and episodes as lists rather than grids. Passed to
+  static const _browsableStyleKey =
+      'android.media.browse.CONTENT_STYLE_BROWSABLE_HINT';
+  static const _playableStyleKey =
+      'android.media.browse.CONTENT_STYLE_PLAYABLE_HINT';
+  static const _groupTitleKey =
+      'android.media.browse.CONTENT_STYLE_GROUP_TITLE_HINT';
+  static const _listStyle = 1;
+  static const _gridStyle = 2;
+
+  /// By default show folders and episodes as lists. The podcast tabs
+  /// override this to show a grid of covers. Passed to
   /// AudioServiceConfig.androidBrowsableRootExtras.
   static const rootExtras = <String, dynamic>{
     'android.media.browse.CONTENT_STYLE_SUPPORTED': true,
-    'android.media.browse.CONTENT_STYLE_BROWSABLE_HINT': 1,
-    'android.media.browse.CONTENT_STYLE_PLAYABLE_HINT': 1,
+    _browsableStyleKey: _listStyle,
+    _playableStyleKey: _listStyle,
   };
 
   /// An episode counts as played once this share of it has been heard.
@@ -122,7 +153,16 @@ class MediaLibrary {
               .where((episode) => episode.podcastId == podcastId)
               .toList()
             ..sort((a, b) => b.date.compareTo(a.date));
-      return _episodeItems(episodes);
+      // Grouped under headings by year: the list is sorted by date, so each
+      // group is contiguous, as Android Auto requires.
+      return [
+        for (final episode in episodes)
+          episodeMediaItem(
+            episode,
+            artworkUri: artworkUri,
+            groupTitle: '${episode.date.year}',
+          ),
+      ];
     }
 
     return const [];
@@ -199,13 +239,15 @@ class MediaLibrary {
   }
 
   MediaItem episodeToMediaItem(Episode episode) =>
-      episodeMediaItem(episode, imageUrl: imageUrl);
+      episodeMediaItem(episode, artworkUri: artworkUri);
 
   /// The [MediaItem] for an episode, used both in the browse tree and as the
-  /// item that is currently playing.
+  /// item that is currently playing. With [groupTitle], Android Auto lists it
+  /// under that heading.
   static MediaItem episodeMediaItem(
     Episode episode, {
-    required String Function(String path) imageUrl,
+    required Uri Function(String path) artworkUri,
+    String? groupTitle,
   }) {
     final date = DateFormat('yyyy-MM-dd').format(episode.date);
     final seconds = episode.episodeDuration.toInt();
@@ -219,11 +261,12 @@ class MediaLibrary {
           ? date
           : '$date · ${episode.getReadableDuration}',
       duration: duration,
-      artUri: episode.imgPath.isNotEmpty
-          ? Uri.parse(imageUrl(episode.imgPath))
-          : null,
+      artUri: episode.imgPath.isNotEmpty ? artworkUri(episode.imgPath) : null,
       playable: true,
-      extras: _completionExtras(episode),
+      extras: {
+        ..._completionExtras(episode),
+        _groupTitleKey: ?groupTitle,
+      },
     );
   }
 
@@ -254,15 +297,38 @@ class MediaLibrary {
     return last;
   }
 
-  static const _rootItems = [
-    MediaItem(id: recentEpisodesId, title: 'Recent', playable: false),
-    MediaItem(id: favoriteEpisodesId, title: 'Favourites', playable: false),
+  /// The tabs. Their icons are vector drawables in
+  /// android/app/src/main/res/drawable, kept in release builds by
+  /// res/raw/keep_android_auto.xml since only these URIs refer to them.
+  static final _rootItems = [
+    MediaItem(
+      id: recentEpisodesId,
+      title: 'Recent',
+      artUri: drawableUri('ic_auto_recent'),
+      playable: false,
+      extras: const {_playableStyleKey: _listStyle},
+    ),
+    MediaItem(
+      id: favoriteEpisodesId,
+      title: 'Favourites',
+      artUri: drawableUri('ic_auto_favorite'),
+      playable: false,
+      extras: const {_playableStyleKey: _listStyle},
+    ),
     MediaItem(
       id: favoritePodcastsId,
       title: 'Favourite podcasts',
+      artUri: drawableUri('ic_auto_star'),
       playable: false,
+      extras: const {_browsableStyleKey: _gridStyle},
     ),
-    MediaItem(id: allPodcastsId, title: 'All podcasts', playable: false),
+    MediaItem(
+      id: allPodcastsId,
+      title: 'All podcasts',
+      artUri: drawableUri('ic_auto_podcasts'),
+      playable: false,
+      extras: const {_browsableStyleKey: _gridStyle},
+    ),
   ];
 
   static const _signInItem = MediaItem(
@@ -297,9 +363,7 @@ class MediaLibrary {
         MediaItem(
           id: '$podcastPrefix${podcast.podcastId}',
           title: podcast.podcastName,
-          artUri: podcast.image.isNotEmpty
-              ? Uri.parse(imageUrl(podcast.image))
-              : null,
+          artUri: podcast.image.isNotEmpty ? artworkUri(podcast.image) : null,
           playable: false,
         ),
     ];

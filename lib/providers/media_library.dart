@@ -24,7 +24,10 @@ Future<MediaLibrary> mediaLibrary(Ref ref) async {
     // that episodes added by a sync are always included.
     loadPodcasts: () => objectBox.podcastBox.getAllAsync(),
     loadEpisodes: () => objectBox.episodeBox.getAllAsync(),
-    imageUrl: api.getImagePath,
+    // Android Auto loads list artwork only from content:// URIs: the app's
+    // ArtworkProvider downloads and serves it.
+    artworkUri: (path) =>
+        MediaLibrary.contentArtworkUri(api.getImagePath(path)),
     isLoggedIn: api.isLogged,
     // Play through PlayerRepository, like the app's own screens do, so the
     // episode's position, history entry and analytics are kept up to date.

@@ -192,7 +192,9 @@ class PlayerRepository extends _$PlayerRepository {
     final apiProvider = ref.read(apiRepositoryProvider);
     final item = MediaLibrary.episodeMediaItem(
       currentEpisode,
-      imageUrl: apiProvider.getImagePath,
+      // The player's artwork is downloaded by audio_service itself, so the
+      // https URL works here.
+      artworkUri: (path) => Uri.parse(apiProvider.getImagePath(path)),
     );
 
     final localPath = currentEpisode.downloadedPath;
@@ -206,14 +208,15 @@ class PlayerRepository extends _$PlayerRepository {
           );
 
     final loaded = await _audioHandler.setAudioSource(
-        source,
-        item,
-        currentEpisode.progress > 0
-            ? Duration(milliseconds: currentEpisode.progress)
-            : Duration.zero);
+      source,
+      item,
+      currentEpisode.progress > 0
+          ? Duration(milliseconds: currentEpisode.progress)
+          : Duration.zero,
+      playWhenReady: true,
+    );
     // On failure the handler has told the UI, which offers a retry.
     if (!loaded) return;
-    _audioHandler.play();
 
     // With downloads enabled, download the episode while it streams, so a
     // lost connection doesn't stop it: playback switches to the file once
