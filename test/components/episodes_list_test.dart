@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:mockito/annotations.dart';
 import 'package:rockserwis_podcaster/api/api.dart';
 import 'package:rockserwis_podcaster/components/episodes_list.dart';
+import 'package:rockserwis_podcaster/providers/download_repository.dart';
 import 'package:rockserwis_podcaster/utils/shared_preferences_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -55,6 +56,76 @@ void main() {
         final episode = parsedMockEpisodes[i];
         expect(find.text(episode.getEpisodeTitle), findsOneWidget);
       }
+    });
+
+    Future<void> pumpQueuedDownloads(
+      WidgetTester tester, {
+      required bool onWifi,
+    }) async {
+      final sharedPreferences = await SharedPreferences.getInstance();
+      api = ApiRepository(
+        client: mockClient,
+        sharedPreferences: sharedPreferences,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWith((ref) => sharedPreferences),
+            apiRepositoryProvider.overrideWith((ref) => api),
+            // Every episode's download is queued but hasn't started.
+            downloadProgressProvider
+                .overrideWith((ref, episodeId) => Stream.value(0.0)),
+            onWifiProvider.overrideWith((ref) => Stream.value(onWifi)),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: EpisodesList(
+                episodes: parsedMockEpisodes,
+                currentPodcast: parsedMockPodcasts[0],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+    }
+
+    // Download buttons, not the cover images' loading placeholders.
+    final downloadSpinners = find.byWidgetPredicate((widget) =>
+        widget is CircularProgressIndicator && widget.strokeWidth == 2);
+
+    testWidgets('shows downloads waiting for Wi-Fi', (tester) async {
+      // "Wi-Fi only" is on by default.
+      await pumpQueuedDownloads(tester, onWifi: false);
+
+      expect(find.byIcon(Icons.wifi_off),
+          findsNWidgets(parsedMockEpisodes.length));
+      expect(downloadSpinners, findsNothing);
+
+      await tester.tap(find.byIcon(Icons.wifi_off).first);
+      // The cover images' placeholders keep animating: no pumpAndSettle().
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Waiting for Wi-Fi'), findsOneWidget);
+      expect(find.text('Use mobile data'), findsOneWidget);
+    });
+
+    testWidgets('shows download progress on Wi-Fi', (tester) async {
+      await pumpQueuedDownloads(tester, onWifi: true);
+
+      expect(find.byIcon(Icons.wifi_off), findsNothing);
+      expect(downloadSpinners, findsNWidgets(parsedMockEpisodes.length));
+    });
+
+    testWidgets('shows download progress when mobile data is allowed',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({'downloads_wifi_only': false});
+      await pumpQueuedDownloads(tester, onWifi: false);
+
+      expect(find.byIcon(Icons.wifi_off), findsNothing);
+      expect(downloadSpinners, findsNWidgets(parsedMockEpisodes.length));
     });
   });
 }

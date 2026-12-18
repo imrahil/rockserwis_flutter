@@ -12,6 +12,8 @@ import 'package:rockserwis_podcaster/app_startup.dart';
 import 'package:rockserwis_podcaster/components/scaffold.dart';
 import 'package:rockserwis_podcaster/models/podcast.dart';
 import 'package:rockserwis_podcaster/providers/audio_service.dart';
+import 'package:rockserwis_podcaster/providers/download_repository.dart';
+import 'package:rockserwis_podcaster/providers/download_settings.dart';
 import 'package:rockserwis_podcaster/providers/media_library.dart';
 import 'package:rockserwis_podcaster/screens/episodes_page.dart';
 import 'package:rockserwis_podcaster/screens/favorites.dart';
@@ -90,6 +92,7 @@ class MusicPlayer extends ConsumerStatefulWidget {
 class _MusicPlayerState extends ConsumerState<MusicPlayer> {
   late final GoRouter _routerConfig;
   StreamSubscription<void>? _playbackErrorsSubscription;
+  StreamSubscription<void>? _waitingForWifiSubscription;
 
   @override
   void initState() {
@@ -103,6 +106,13 @@ class _MusicPlayerState extends ConsumerState<MusicPlayer> {
         .value
         ?.playbackErrors
         .listen((_) => _showPlaybackError());
+
+    // Tell the user when a download waits for Wi-Fi ("Wi-Fi only" is on),
+    // instead of showing a download that never starts.
+    _waitingForWifiSubscription = ref
+        .read(downloadRepositoryProvider)
+        .waitingForWifi
+        .listen((_) => _showWaitingForWifi());
 
     final isLogged = ref.read(apiRepositoryProvider).isLogged();
 
@@ -220,9 +230,29 @@ class _MusicPlayerState extends ConsumerState<MusicPlayer> {
       ));
   }
 
+  void _showWaitingForWifi() {
+    final messenger = _scaffoldMessengerKey.currentState;
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: const Text(
+            'Download waits for Wi-Fi: "Wi-Fi only" is on in Settings.'),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 10),
+        action: SnackBarAction(
+          label: 'Use mobile data',
+          // Turning "Wi-Fi only" off also starts the queued downloads.
+          onPressed: () =>
+              ref.read(downloadSettingsProvider.notifier).setWifiOnly(false),
+        ),
+      ));
+  }
+
   @override
   void dispose() {
     _playbackErrorsSubscription?.cancel();
+    _waitingForWifiSubscription?.cancel();
     _routerConfig.routerDelegate.removeListener(_logScreenView);
     super.dispose();
   }
