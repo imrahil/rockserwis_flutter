@@ -8,7 +8,6 @@
 
 import 'dart:typed_data';
 
-import 'package:flat_buffers/flat_buffers.dart' as fb;
 import 'package:objectbox/internal.dart'
     as obx_int; // generated code can access "internal" functionality
 import 'package:objectbox/objectbox.dart' as obx;
@@ -249,11 +248,8 @@ final _entities = <obx_int.ModelEntity>[
 ///
 /// Note: for desktop apps it is recommended to specify a unique [directory].
 ///
-/// See [obx.Store.new] for an explanation of all parameters.
-///
-/// For Flutter apps, also calls `loadObjectBoxLibraryAndroidCompat()` from
-/// the ObjectBox Flutter library to fix loading the native ObjectBox library
-/// on Android 6 and older.
+/// Use [obx.Store.new] directly to use all its options. See its
+/// documentation for an explanation of all parameters.
 Future<obx.Store> openStore({
   String? directory,
   int? maxDBSizeInKB,
@@ -263,7 +259,6 @@ Future<obx.Store> openStore({
   bool queriesCaseSensitiveDefault = true,
   String? macosApplicationGroup,
 }) async {
-  await loadObjectBoxLibraryAndroidCompat();
   return obx.Store(
     getObjectBoxModel(),
     directory: directory ?? (await defaultStoreDirectory()).path,
@@ -578,7 +573,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
       setId: (Author object, int id) {
         object.id = id;
       },
-      objectToFB: (Author object, fb.Builder fbb) {
+      objectToFB: (Author object, obx_int.Builder fbb) {
         final nameOffset = fbb.writeString(object.name);
         fbb.startTable(4);
         fbb.addInt64(0, object.id);
@@ -588,18 +583,17 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object.id;
       },
       objectFromFB: (obx.Store store, ByteData fbData) {
-        final buffer = fb.BufferContext(fbData);
+        final buffer = obx_int.BufferContext(fbData);
         final rootOffset = buffer.derefObject(0);
-        final idParam = const fb.Int64Reader().vTableGet(
+        final idParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           4,
           0,
         );
-        final nameParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 6, '');
-        final isGuestParam = const fb.BoolReader().vTableGet(
+        final nameParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 6, '');
+        final isGuestParam = const obx_int.BoolReader().vTableGet(
           buffer,
           rootOffset,
           8,
@@ -625,7 +619,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
       setId: (Podcast object, int id) {
         object.id = id;
       },
-      objectToFB: (Podcast object, fb.Builder fbb) {
+      objectToFB: (Podcast object, obx_int.Builder fbb) {
         final podcastNameOffset = fbb.writeString(object.podcastName);
         final imageOffset = fbb.writeString(object.image);
         fbb.startTable(11);
@@ -641,47 +635,46 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object.id;
       },
       objectFromFB: (obx.Store store, ByteData fbData) {
-        final buffer = fb.BufferContext(fbData);
+        final buffer = obx_int.BufferContext(fbData);
         final rootOffset = buffer.derefObject(0);
-        final idParam = const fb.Int64Reader().vTableGet(
+        final idParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           4,
           0,
         );
-        final podcastIdParam = const fb.Int64Reader().vTableGet(
+        final podcastIdParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           6,
           0,
         );
-        final podcastNameParam = const fb.StringReader(
+        final podcastNameParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGet(buffer, rootOffset, 8, '');
         final authorsParam = obx.ToMany<Author>();
         final schedulesParam = obx.ToMany<Schedule>();
-        final onlyMusicParam = const fb.BoolReader().vTableGet(
+        final onlyMusicParam = const obx_int.BoolReader().vTableGet(
           buffer,
           rootOffset,
           10,
           false,
         );
-        final isActiveParam = const fb.BoolReader().vTableGet(
+        final isActiveParam = const obx_int.BoolReader().vTableGet(
           buffer,
           rootOffset,
           12,
           false,
         );
-        final hasEpisodesParam = const fb.BoolReader().vTableGet(
+        final hasEpisodesParam = const obx_int.BoolReader().vTableGet(
           buffer,
           rootOffset,
           14,
           false,
         );
-        final imageParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 22, '');
-        final isFavoritedParam = const fb.BoolReader().vTableGet(
+        final imageParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 22, '');
+        final isFavoritedParam = const obx_int.BoolReader().vTableGet(
           buffer,
           rootOffset,
           18,
@@ -720,7 +713,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
       setId: (Schedule object, int id) {
         object.id = id;
       },
-      objectToFB: (Schedule object, fb.Builder fbb) {
+      objectToFB: (Schedule object, obx_int.Builder fbb) {
         final startOffset = fbb.writeString(object.start);
         final endOffset = fbb.writeString(object.end);
         fbb.startTable(5);
@@ -732,26 +725,24 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object.id;
       },
       objectFromFB: (obx.Store store, ByteData fbData) {
-        final buffer = fb.BufferContext(fbData);
+        final buffer = obx_int.BufferContext(fbData);
         final rootOffset = buffer.derefObject(0);
-        final idParam = const fb.Int64Reader().vTableGet(
+        final idParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           4,
           0,
         );
-        final weekdayParam = const fb.Int64Reader().vTableGet(
+        final weekdayParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           6,
           0,
         );
-        final startParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 8, '');
-        final endParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 10, '');
+        final startParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 8, '');
+        final endParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 10, '');
         final object = Schedule(
           id: idParam,
           weekday: weekdayParam,
@@ -770,7 +761,7 @@ obx_int.ModelDefinition getObjectBoxModel() {
       setId: (Episode object, int id) {
         object.id = id;
       },
-      objectToFB: (Episode object, fb.Builder fbb) {
+      objectToFB: (Episode object, obx_int.Builder fbb) {
         final nameOffset = fbb.writeString(object.name);
         final imgPathOffset = fbb.writeString(object.imgPath);
         final downloadedPathOffset = object.downloadedPath == null
@@ -799,53 +790,52 @@ obx_int.ModelDefinition getObjectBoxModel() {
         return object.id;
       },
       objectFromFB: (obx.Store store, ByteData fbData) {
-        final buffer = fb.BufferContext(fbData);
+        final buffer = obx_int.BufferContext(fbData);
         final rootOffset = buffer.derefObject(0);
-        final updatedAtValue = const fb.Int64Reader().vTableGetNullable(
+        final updatedAtValue = const obx_int.Int64Reader().vTableGetNullable(
           buffer,
           rootOffset,
           22,
         );
-        final idParam = const fb.Int64Reader().vTableGet(
+        final idParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           4,
           0,
         );
-        final episodeIdParam = const fb.Int64Reader().vTableGet(
+        final episodeIdParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           6,
           0,
         );
-        final podcastIdParam = const fb.Int64Reader().vTableGetNullable(
+        final podcastIdParam = const obx_int.Int64Reader().vTableGetNullable(
           buffer,
           rootOffset,
           8,
         );
         final dateParam = DateTime.fromMicrosecondsSinceEpoch(
-          (const fb.Int64Reader().vTableGet(buffer, rootOffset, 10, 0) / 1000)
+          (const obx_int.Int64Reader().vTableGet(buffer, rootOffset, 10, 0) /
+                  1000)
               .round(),
         );
-        final nameParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 12, '');
-        final imgPathParam = const fb.StringReader(
-          asciiOptimization: true,
-        ).vTableGet(buffer, rootOffset, 14, '');
-        final episodeDurationParam = const fb.Float64Reader().vTableGet(
+        final nameParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 12, '');
+        final imgPathParam = const obx_int.StringReader(asciiOptimization: true)
+            .vTableGet(buffer, rootOffset, 14, '');
+        final episodeDurationParam = const obx_int.Float64Reader().vTableGet(
           buffer,
           rootOffset,
           16,
           0,
         );
-        final hasPodcastParam = const fb.BoolReader().vTableGet(
+        final hasPodcastParam = const obx_int.BoolReader().vTableGet(
           buffer,
           rootOffset,
           18,
           false,
         );
-        final isFavoritedParam = const fb.BoolReader().vTableGet(
+        final isFavoritedParam = const obx_int.BoolReader().vTableGet(
           buffer,
           rootOffset,
           20,
@@ -856,19 +846,19 @@ obx_int.ModelDefinition getObjectBoxModel() {
             : DateTime.fromMicrosecondsSinceEpoch(
                 (updatedAtValue / 1000).round(),
               );
-        final progressParam = const fb.Int64Reader().vTableGet(
+        final progressParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           24,
           0,
         );
-        final totalParam = const fb.Int64Reader().vTableGet(
+        final totalParam = const obx_int.Int64Reader().vTableGet(
           buffer,
           rootOffset,
           26,
           0,
         );
-        final downloadedPathParam = const fb.StringReader(
+        final downloadedPathParam = const obx_int.StringReader(
           asciiOptimization: true,
         ).vTableGetNullable(buffer, rootOffset, 28);
         final object = Episode(

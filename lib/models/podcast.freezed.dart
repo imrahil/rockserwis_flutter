@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'podcast.dart';
@@ -9,6 +9,7 @@ part of 'podcast.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -26,16 +27,21 @@ $PodcastCopyWith<Podcast> get copyWith => _$PodcastCopyWithImpl<Podcast>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Podcast&&(identical(other.id, id) || other.id == id)&&(identical(other.podcastId, podcastId) || other.podcastId == podcastId)&&(identical(other.podcastName, podcastName) || other.podcastName == podcastName)&&const DeepCollectionEquality().equals(other.authors, authors)&&const DeepCollectionEquality().equals(other.schedules, schedules)&&(identical(other.onlyMusic, onlyMusic) || other.onlyMusic == onlyMusic)&&(identical(other.isActive, isActive) || other.isActive == isActive)&&(identical(other.hasEpisodes, hasEpisodes) || other.hasEpisodes == hasEpisodes)&&(identical(other.image, image) || other.image == image)&&(identical(other.isFavorited, isFavorited) || other.isFavorited == isFavorited));
+  final _this = this as Podcast;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Podcast&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.podcastId, _this.podcastId) || other.podcastId == _this.podcastId)&&(identical(other.podcastName, _this.podcastName) || other.podcastName == _this.podcastName)&&const DeepCollectionEquality().equals(other.authors, _this.authors)&&const DeepCollectionEquality().equals(other.schedules, _this.schedules)&&(identical(other.onlyMusic, _this.onlyMusic) || other.onlyMusic == _this.onlyMusic)&&(identical(other.isActive, _this.isActive) || other.isActive == _this.isActive)&&(identical(other.hasEpisodes, _this.hasEpisodes) || other.hasEpisodes == _this.hasEpisodes)&&(identical(other.image, _this.image) || other.image == _this.image)&&(identical(other.isFavorited, _this.isFavorited) || other.isFavorited == _this.isFavorited));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,podcastId,podcastName,const DeepCollectionEquality().hash(authors),const DeepCollectionEquality().hash(schedules),onlyMusic,isActive,hasEpisodes,image,isFavorited);
+int get hashCode {
+  final _this = this as Podcast;
+  return Object.hash(runtimeType,_this.id,_this.podcastId,_this.podcastName,const DeepCollectionEquality().hash(_this.authors),const DeepCollectionEquality().hash(_this.schedules),_this.onlyMusic,_this.isActive,_this.hasEpisodes,_this.image,_this.isFavorited);
+}
 
 @override
 String toString() {
-  return 'Podcast(id: $id, podcastId: $podcastId, podcastName: $podcastName, authors: $authors, schedules: $schedules, onlyMusic: $onlyMusic, isActive: $isActive, hasEpisodes: $hasEpisodes, image: $image, isFavorited: $isFavorited)';
+  final _this = this as Podcast;
+  return 'Podcast(id: ${_this.id}, podcastId: ${_this.podcastId}, podcastName: ${_this.podcastName}, authors: ${_this.authors}, schedules: ${_this.schedules}, onlyMusic: ${_this.onlyMusic}, isActive: ${_this.isActive}, hasEpisodes: ${_this.hasEpisodes}, image: ${_this.image}, isFavorited: ${_this.isFavorited})';
 }
 
 
@@ -64,7 +70,7 @@ class _$PodcastCopyWithImpl<$Res>
 /// Create a copy of Podcast
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? podcastId = null,Object? podcastName = null,Object? authors = null,Object? schedules = null,Object? onlyMusic = null,Object? isActive = null,Object? hasEpisodes = null,Object? image = null,Object? isFavorited = null,}) {
-  return _then(_self.copyWith(
+  return _then(Podcast(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,podcastId: null == podcastId ? _self.podcastId : podcastId // ignore: cast_nullable_to_non_nullable
 as int,podcastName: null == podcastName ? _self.podcastName : podcastName // ignore: cast_nullable_to_non_nullable
@@ -241,16 +247,18 @@ _$PodcastCopyWith<_Podcast> get copyWith => __$PodcastCopyWithImpl<_Podcast>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Podcast&&(identical(other.id, id) || other.id == id)&&(identical(other.podcastId, podcastId) || other.podcastId == podcastId)&&(identical(other.podcastName, podcastName) || other.podcastName == podcastName)&&const DeepCollectionEquality().equals(other.authors, authors)&&const DeepCollectionEquality().equals(other.schedules, schedules)&&(identical(other.onlyMusic, onlyMusic) || other.onlyMusic == onlyMusic)&&(identical(other.isActive, isActive) || other.isActive == isActive)&&(identical(other.hasEpisodes, hasEpisodes) || other.hasEpisodes == hasEpisodes)&&(identical(other.image, image) || other.image == image)&&(identical(other.isFavorited, isFavorited) || other.isFavorited == isFavorited));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Podcast&&(identical(other.id, id) || other.id == id)&&(identical(other.podcastId, podcastId) || other.podcastId == podcastId)&&(identical(other.podcastName, podcastName) || other.podcastName == podcastName)&&const DeepCollectionEquality().equals(other.authors, authors)&&const DeepCollectionEquality().equals(other.schedules, schedules)&&(identical(other.onlyMusic, onlyMusic) || other.onlyMusic == onlyMusic)&&(identical(other.isActive, isActive) || other.isActive == isActive)&&(identical(other.hasEpisodes, hasEpisodes) || other.hasEpisodes == hasEpisodes)&&(identical(other.image, image) || other.image == image)&&(identical(other.isFavorited, isFavorited) || other.isFavorited == isFavorited));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,podcastId,podcastName,const DeepCollectionEquality().hash(authors),const DeepCollectionEquality().hash(schedules),onlyMusic,isActive,hasEpisodes,image,isFavorited);
+int get hashCode {
+    return Object.hash(runtimeType,id,podcastId,podcastName,const DeepCollectionEquality().hash(authors),const DeepCollectionEquality().hash(schedules),onlyMusic,isActive,hasEpisodes,image,isFavorited);
+}
 
 @override
 String toString() {
-  return 'Podcast(id: $id, podcastId: $podcastId, podcastName: $podcastName, authors: $authors, schedules: $schedules, onlyMusic: $onlyMusic, isActive: $isActive, hasEpisodes: $hasEpisodes, image: $image, isFavorited: $isFavorited)';
+    return 'Podcast(id: $id, podcastId: $podcastId, podcastName: $podcastName, authors: $authors, schedules: $schedules, onlyMusic: $onlyMusic, isActive: $isActive, hasEpisodes: $hasEpisodes, image: $image, isFavorited: $isFavorited)';
 }
 
 

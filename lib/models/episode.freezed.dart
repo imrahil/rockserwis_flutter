@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'episode.dart';
@@ -9,6 +9,7 @@ part of 'episode.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 
@@ -26,16 +27,21 @@ $EpisodeCopyWith<Episode> get copyWith => _$EpisodeCopyWithImpl<Episode>(this as
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Episode&&(identical(other.id, id) || other.id == id)&&(identical(other.episodeId, episodeId) || other.episodeId == episodeId)&&(identical(other.podcastId, podcastId) || other.podcastId == podcastId)&&(identical(other.date, date) || other.date == date)&&(identical(other.name, name) || other.name == name)&&(identical(other.imgPath, imgPath) || other.imgPath == imgPath)&&(identical(other.episodeDuration, episodeDuration) || other.episodeDuration == episodeDuration)&&(identical(other.hasPodcast, hasPodcast) || other.hasPodcast == hasPodcast)&&(identical(other.isFavorited, isFavorited) || other.isFavorited == isFavorited)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.progress, progress) || other.progress == progress)&&(identical(other.total, total) || other.total == total)&&(identical(other.downloadedPath, downloadedPath) || other.downloadedPath == downloadedPath));
+  final _this = this as Episode;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Episode&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.episodeId, _this.episodeId) || other.episodeId == _this.episodeId)&&(identical(other.podcastId, _this.podcastId) || other.podcastId == _this.podcastId)&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.imgPath, _this.imgPath) || other.imgPath == _this.imgPath)&&(identical(other.episodeDuration, _this.episodeDuration) || other.episodeDuration == _this.episodeDuration)&&(identical(other.hasPodcast, _this.hasPodcast) || other.hasPodcast == _this.hasPodcast)&&(identical(other.isFavorited, _this.isFavorited) || other.isFavorited == _this.isFavorited)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.progress, _this.progress) || other.progress == _this.progress)&&(identical(other.total, _this.total) || other.total == _this.total)&&(identical(other.downloadedPath, _this.downloadedPath) || other.downloadedPath == _this.downloadedPath));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,episodeId,podcastId,date,name,imgPath,episodeDuration,hasPodcast,isFavorited,updatedAt,progress,total,downloadedPath);
+int get hashCode {
+  final _this = this as Episode;
+  return Object.hash(runtimeType,_this.id,_this.episodeId,_this.podcastId,_this.date,_this.name,_this.imgPath,_this.episodeDuration,_this.hasPodcast,_this.isFavorited,_this.updatedAt,_this.progress,_this.total,_this.downloadedPath);
+}
 
 @override
 String toString() {
-  return 'Episode(id: $id, episodeId: $episodeId, podcastId: $podcastId, date: $date, name: $name, imgPath: $imgPath, episodeDuration: $episodeDuration, hasPodcast: $hasPodcast, isFavorited: $isFavorited, updatedAt: $updatedAt, progress: $progress, total: $total, downloadedPath: $downloadedPath)';
+  final _this = this as Episode;
+  return 'Episode(id: ${_this.id}, episodeId: ${_this.episodeId}, podcastId: ${_this.podcastId}, date: ${_this.date}, name: ${_this.name}, imgPath: ${_this.imgPath}, episodeDuration: ${_this.episodeDuration}, hasPodcast: ${_this.hasPodcast}, isFavorited: ${_this.isFavorited}, updatedAt: ${_this.updatedAt}, progress: ${_this.progress}, total: ${_this.total}, downloadedPath: ${_this.downloadedPath})';
 }
 
 
@@ -64,7 +70,7 @@ class _$EpisodeCopyWithImpl<$Res>
 /// Create a copy of Episode
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? episodeId = null,Object? podcastId = freezed,Object? date = null,Object? name = null,Object? imgPath = null,Object? episodeDuration = null,Object? hasPodcast = null,Object? isFavorited = null,Object? updatedAt = freezed,Object? progress = null,Object? total = null,Object? downloadedPath = freezed,}) {
-  return _then(_self.copyWith(
+  return _then(Episode(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,episodeId: null == episodeId ? _self.episodeId : episodeId // ignore: cast_nullable_to_non_nullable
 as int,podcastId: freezed == podcastId ? _self.podcastId : podcastId // ignore: cast_nullable_to_non_nullable
@@ -246,16 +252,18 @@ _$EpisodeCopyWith<_Episode> get copyWith => __$EpisodeCopyWithImpl<_Episode>(thi
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Episode&&(identical(other.id, id) || other.id == id)&&(identical(other.episodeId, episodeId) || other.episodeId == episodeId)&&(identical(other.podcastId, podcastId) || other.podcastId == podcastId)&&(identical(other.date, date) || other.date == date)&&(identical(other.name, name) || other.name == name)&&(identical(other.imgPath, imgPath) || other.imgPath == imgPath)&&(identical(other.episodeDuration, episodeDuration) || other.episodeDuration == episodeDuration)&&(identical(other.hasPodcast, hasPodcast) || other.hasPodcast == hasPodcast)&&(identical(other.isFavorited, isFavorited) || other.isFavorited == isFavorited)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.progress, progress) || other.progress == progress)&&(identical(other.total, total) || other.total == total)&&(identical(other.downloadedPath, downloadedPath) || other.downloadedPath == downloadedPath));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Episode&&(identical(other.id, id) || other.id == id)&&(identical(other.episodeId, episodeId) || other.episodeId == episodeId)&&(identical(other.podcastId, podcastId) || other.podcastId == podcastId)&&(identical(other.date, date) || other.date == date)&&(identical(other.name, name) || other.name == name)&&(identical(other.imgPath, imgPath) || other.imgPath == imgPath)&&(identical(other.episodeDuration, episodeDuration) || other.episodeDuration == episodeDuration)&&(identical(other.hasPodcast, hasPodcast) || other.hasPodcast == hasPodcast)&&(identical(other.isFavorited, isFavorited) || other.isFavorited == isFavorited)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.progress, progress) || other.progress == progress)&&(identical(other.total, total) || other.total == total)&&(identical(other.downloadedPath, downloadedPath) || other.downloadedPath == downloadedPath));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,episodeId,podcastId,date,name,imgPath,episodeDuration,hasPodcast,isFavorited,updatedAt,progress,total,downloadedPath);
+int get hashCode {
+    return Object.hash(runtimeType,id,episodeId,podcastId,date,name,imgPath,episodeDuration,hasPodcast,isFavorited,updatedAt,progress,total,downloadedPath);
+}
 
 @override
 String toString() {
-  return 'Episode(id: $id, episodeId: $episodeId, podcastId: $podcastId, date: $date, name: $name, imgPath: $imgPath, episodeDuration: $episodeDuration, hasPodcast: $hasPodcast, isFavorited: $isFavorited, updatedAt: $updatedAt, progress: $progress, total: $total, downloadedPath: $downloadedPath)';
+    return 'Episode(id: $id, episodeId: $episodeId, podcastId: $podcastId, date: $date, name: $name, imgPath: $imgPath, episodeDuration: $episodeDuration, hasPodcast: $hasPodcast, isFavorited: $isFavorited, updatedAt: $updatedAt, progress: $progress, total: $total, downloadedPath: $downloadedPath)';
 }
 
 

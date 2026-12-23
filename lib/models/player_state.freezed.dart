@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // coverage:ignore-file
-// ignore_for_file: type=lint
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
 // ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
 
 part of 'player_state.dart';
@@ -9,6 +9,7 @@ part of 'player_state.dart';
 // FreezedGenerator
 // **************************************************************************
 
+// GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
 /// @nodoc
@@ -25,16 +26,21 @@ $EpisodePlayerStateCopyWith<EpisodePlayerState> get copyWith => _$EpisodePlayerS
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EpisodePlayerState&&(identical(other.playing, playing) || other.playing == playing)&&(identical(other.processingState, processingState) || other.processingState == processingState)&&(identical(other.progress, progress) || other.progress == progress)&&(identical(other.buffered, buffered) || other.buffered == buffered)&&(identical(other.total, total) || other.total == total)&&(identical(other.currentEpisode, currentEpisode) || other.currentEpisode == currentEpisode)&&const DeepCollectionEquality().equals(other.episodes, episodes));
+  final _this = this as EpisodePlayerState;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EpisodePlayerState&&(identical(other.playing, _this.playing) || other.playing == _this.playing)&&(identical(other.processingState, _this.processingState) || other.processingState == _this.processingState)&&(identical(other.progress, _this.progress) || other.progress == _this.progress)&&(identical(other.buffered, _this.buffered) || other.buffered == _this.buffered)&&(identical(other.total, _this.total) || other.total == _this.total)&&(identical(other.currentEpisode, _this.currentEpisode) || other.currentEpisode == _this.currentEpisode)&&const DeepCollectionEquality().equals(other.episodes, _this.episodes));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,playing,processingState,progress,buffered,total,currentEpisode,const DeepCollectionEquality().hash(episodes));
+int get hashCode {
+  final _this = this as EpisodePlayerState;
+  return Object.hash(runtimeType,_this.playing,_this.processingState,_this.progress,_this.buffered,_this.total,_this.currentEpisode,const DeepCollectionEquality().hash(_this.episodes));
+}
 
 @override
 String toString() {
-  return 'EpisodePlayerState(playing: $playing, processingState: $processingState, progress: $progress, buffered: $buffered, total: $total, currentEpisode: $currentEpisode, episodes: $episodes)';
+  final _this = this as EpisodePlayerState;
+  return 'EpisodePlayerState(playing: ${_this.playing}, processingState: ${_this.processingState}, progress: ${_this.progress}, buffered: ${_this.buffered}, total: ${_this.total}, currentEpisode: ${_this.currentEpisode}, episodes: ${_this.episodes})';
 }
 
 
@@ -63,7 +69,7 @@ class _$EpisodePlayerStateCopyWithImpl<$Res>
 /// Create a copy of EpisodePlayerState
 /// with the given fields replaced by the non-null parameter values.
 @pragma('vm:prefer-inline') @override $Res call({Object? playing = null,Object? processingState = null,Object? progress = null,Object? buffered = null,Object? total = null,Object? currentEpisode = freezed,Object? episodes = null,}) {
-  return _then(_self.copyWith(
+  return _then(EpisodePlayerState(
 playing: null == playing ? _self.playing : playing // ignore: cast_nullable_to_non_nullable
 as bool,processingState: null == processingState ? _self.processingState : processingState // ignore: cast_nullable_to_non_nullable
 as AudioProcessingState,progress: null == progress ? _self.progress : progress // ignore: cast_nullable_to_non_nullable
@@ -224,7 +230,7 @@ return $default(_that.playing,_that.processingState,_that.progress,_that.buffere
 
 
 class _EpisodePlayerState implements EpisodePlayerState {
-   _EpisodePlayerState({required this.playing, required this.processingState, required this.progress, required this.buffered, required this.total, this.currentEpisode, final  List<Episode> episodes = const []}): _episodes = episodes;
+   _EpisodePlayerState({required this.playing, required this.processingState, required this.progress, required this.buffered, required this.total, this.currentEpisode,  List<Episode> episodes = const []}): _episodes = episodes;
   
 
 @override final  bool playing;
@@ -251,16 +257,18 @@ _$EpisodePlayerStateCopyWith<_EpisodePlayerState> get copyWith => __$EpisodePlay
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _EpisodePlayerState&&(identical(other.playing, playing) || other.playing == playing)&&(identical(other.processingState, processingState) || other.processingState == processingState)&&(identical(other.progress, progress) || other.progress == progress)&&(identical(other.buffered, buffered) || other.buffered == buffered)&&(identical(other.total, total) || other.total == total)&&(identical(other.currentEpisode, currentEpisode) || other.currentEpisode == currentEpisode)&&const DeepCollectionEquality().equals(other._episodes, _episodes));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EpisodePlayerState&&(identical(other.playing, playing) || other.playing == playing)&&(identical(other.processingState, processingState) || other.processingState == processingState)&&(identical(other.progress, progress) || other.progress == progress)&&(identical(other.buffered, buffered) || other.buffered == buffered)&&(identical(other.total, total) || other.total == total)&&(identical(other.currentEpisode, currentEpisode) || other.currentEpisode == currentEpisode)&&const DeepCollectionEquality().equals(other.episodes, _episodes));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,playing,processingState,progress,buffered,total,currentEpisode,const DeepCollectionEquality().hash(_episodes));
+int get hashCode {
+    return Object.hash(runtimeType,playing,processingState,progress,buffered,total,currentEpisode,const DeepCollectionEquality().hash(_episodes));
+}
 
 @override
 String toString() {
-  return 'EpisodePlayerState(playing: $playing, processingState: $processingState, progress: $progress, buffered: $buffered, total: $total, currentEpisode: $currentEpisode, episodes: $episodes)';
+    return 'EpisodePlayerState(playing: $playing, processingState: $processingState, progress: $progress, buffered: $buffered, total: $total, currentEpisode: $currentEpisode, episodes: $episodes)';
 }
 
 

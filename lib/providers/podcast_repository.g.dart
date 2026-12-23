@@ -125,7 +125,7 @@ abstract class _$AllPodcasts extends $AsyncNotifier<List<Podcast>> {
   FutureOr<List<Podcast>> build();
   @$mustCallSuper
   @override
-  void runBuild() {
+  WhenComplete runBuild() {
     final ref = this.ref as $Ref<AsyncValue<List<Podcast>>, List<Podcast>>;
     final element =
         ref.element
@@ -135,7 +135,7 @@ abstract class _$AllPodcasts extends $AsyncNotifier<List<Podcast>> {
               Object?,
               Object?
             >;
-    element.handleCreate(ref, build);
+    return element.handleCreate(ref, build);
   }
 }
 
