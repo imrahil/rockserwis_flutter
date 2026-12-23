@@ -15,6 +15,7 @@ class AudioProgressBar extends ConsumerWidget {
       buffered: playerRepository.buffered,
       total: playerRepository.total,
       onSeek: ref.read(playerRepositoryProvider.notifier).seek,
+      timeLabelTextStyle: Theme.of(context).textTheme.bodyLarge,
     );
   }
 }

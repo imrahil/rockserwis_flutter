@@ -85,10 +85,10 @@ packages:
     dependency: "direct main"
     description:
       name: audio_video_progress_bar
-      sha256: "552b1f73c56c4c88407999e0a8507176f60c56de3e6d63bc20a0eab48467d4c9"
+      sha256: "4f0035addaf88da58d945f02c3a208f53296792a5f600b9172446276d2038a04"
       url: "https://pub.dev"
     source: hosted
-    version: "2.0.3"
+    version: "3.0.0"
   awesome_snackbar_content:
     dependency: "direct main"
     description:
