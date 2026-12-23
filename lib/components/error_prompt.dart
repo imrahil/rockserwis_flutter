@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Custom error prompt widget with retry button
 class ErrorPrompt extends StatelessWidget {

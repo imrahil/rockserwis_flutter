@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The app is neutral on its own: podcast covers supply the colour, through
 /// CoverTheme, which rebuilds the theme from a cover with [buildAppTheme].

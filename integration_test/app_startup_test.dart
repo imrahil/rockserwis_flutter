@@ -3,7 +3,7 @@
 // AppStartupWidget lifecycle-resume path added to fix auto-download
 // reliability. Run with:
 //   flutter test integration_test/app_startup_test.dart -d <device-id>
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:rockserwis_podcaster/main.dart' as app;

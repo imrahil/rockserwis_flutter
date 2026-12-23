@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shown in place of an empty list: says what will appear there.
 class EmptyState extends StatelessWidget {
