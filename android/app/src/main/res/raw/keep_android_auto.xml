@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Android Auto tab icons are referenced only by android.resource:// URIs
-     built in Dart (MediaLibrary.drawableUri), so the release resource shrinker
-     can't see that they are used. -->
+<!-- Drawables that are looked up only by name, so the release resource shrinker
+     can't see that they are used:
+     - ic_auto_*: the Android Auto tab icons (MediaLibrary.drawableUri).
+     - audio_service_*: the icons of the media controls. Without them
+       audio_service fails before it publishes the playback state, so Android
+       Auto never opens its player and there is no media notification. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_auto_*" />
+    tools:keep="@drawable/ic_auto_*,@drawable/audio_service_*" />
