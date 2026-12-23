@@ -8,6 +8,7 @@ import 'package:rockserwis_podcaster/providers/objectbox_repository.dart';
 import 'package:rockserwis_podcaster/providers/sort_order.dart';
 import 'package:rockserwis_podcaster/utils/analytics.dart';
 import 'package:rockserwis_podcaster/utils/const.dart';
+import 'package:rockserwis_podcaster/utils/episode_format.dart';
 
 part 'episode_repository.g.dart';
 
@@ -192,6 +193,27 @@ Future<List<Episode>> historyEpisodes(Ref ref) async {
   recentItems.sort((a, b) => b.updatedAt!.compareTo(a.updatedAt!));
 
   return recentItems.take(10).toList();
+}
+
+/// Episodes that were started but not finished, most recently played first.
+///
+/// Clearing the history also clears this list: it resets [Episode.updatedAt].
+@riverpod
+Future<List<Episode>> unfinishedEpisodes(Ref ref) async {
+  final allEpisodesList = await ref.watch(allEpisodesProvider.future);
+  final clearedDate = DateTime.utc(2000, 1, 2);
+
+  final unfinished = allEpisodesList
+      .where((episode) =>
+          episode.hasPodcast &&
+          episode.isStarted &&
+          !episode.isFinished &&
+          (episode.updatedAt?.isAfter(clearedDate) ?? false))
+      .toList();
+
+  unfinished.sort((a, b) => b.updatedAt!.compareTo(a.updatedAt!));
+
+  return unfinished.take(10).toList();
 }
 
 /// Fetches all favorited episodes from the database.

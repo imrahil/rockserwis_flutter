@@ -80,8 +80,28 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorPodcastsKey = GlobalKey<NavigatorState>();
 final _shellNavigatorFavoritesKey = GlobalKey<NavigatorState>();
 final _shellNavigatorHistoryKey = GlobalKey<NavigatorState>();
-final _shellPlayerHistoryKey = GlobalKey<NavigatorState>();
 final _scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
+/// Slides the player up over the current screen, or fades it in when the
+/// user turned animations off.
+Widget _playerTransition(
+  BuildContext context,
+  Animation<double> animation,
+  Animation<double> secondaryAnimation,
+  Widget child,
+) {
+  if (MediaQuery.disableAnimationsOf(context)) {
+    return FadeTransition(opacity: animation, child: child);
+  }
+
+  return SlideTransition(
+    position: animation.drive(
+      Tween(begin: const Offset(0, 1), end: Offset.zero)
+          .chain(CurveTween(curve: Curves.easeOutQuart)),
+    ),
+    child: child,
+  );
+}
 
 class MusicPlayer extends ConsumerStatefulWidget {
   const MusicPlayer({super.key});
@@ -132,6 +152,17 @@ class _MusicPlayerState extends ConsumerState<MusicPlayer> {
           builder: (BuildContext context, GoRouterState state) =>
               const SettingsPage(),
         ),
+        GoRoute(
+          path: AppRoutes.player,
+          parentNavigatorKey: _rootNavigatorKey,
+          pageBuilder: (context, state) => CustomTransitionPage(
+            key: state.pageKey,
+            transitionDuration: const Duration(milliseconds: 350),
+            reverseTransitionDuration: const Duration(milliseconds: 250),
+            transitionsBuilder: _playerTransition,
+            child: const Player(),
+          ),
+        ),
         StatefulShellRoute.indexedStack(
           builder: (context, state, navigationShell) {
             return ScaffoldWithNestedNavigation(
@@ -177,17 +208,6 @@ class _MusicPlayerState extends ConsumerState<MusicPlayer> {
                   path: AppRoutes.history,
                   pageBuilder: (context, state) => const NoTransitionPage(
                     child: HistoryPage(),
-                  ),
-                ),
-              ],
-            ),
-            StatefulShellBranch(
-              navigatorKey: _shellPlayerHistoryKey,
-              routes: [
-                GoRoute(
-                  path: AppRoutes.player,
-                  pageBuilder: (context, state) => const NoTransitionPage(
-                    child: Player(),
                   ),
                 ),
               ],

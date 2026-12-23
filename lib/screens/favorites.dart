@@ -12,24 +12,20 @@ class FavoritesPage extends ConsumerWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Favorites'),
+          title: Text(
+            'Favorites',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
           bottom: const TabBar(
             tabs: [
-              Tab(
-                text: 'Podcasts',
-                icon: Icon(Icons.bookmarks),
-              ),
-              Tab(
-                text: 'Episodes',
-                icon: Icon(Icons.radio),
-              ),
+              Tab(text: 'Podcasts'),
+              Tab(text: 'Episodes'),
             ],
           ),
         ),
-        body: const TabBarView(children: [
-          FavoritePodcastsPage(),
-          FavoriteEpisodesPage(),
-        ]),
+        body: const TabBarView(
+          children: [FavoritePodcastsPage(), FavoriteEpisodesPage()],
+        ),
       ),
     );
   }

@@ -2,18 +2,14 @@ import 'package:flutter/material.dart';
 
 /// Custom error prompt widget with retry button
 class ErrorPrompt extends StatelessWidget {
-  const ErrorPrompt({
-    super.key,
-    required this.message,
-    this.onRetry,
-  });
+  const ErrorPrompt({super.key, required this.message, this.onRetry});
   final String message;
   final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -23,11 +19,8 @@ class ErrorPrompt extends StatelessWidget {
             textAlign: TextAlign.center,
           ),
           if (onRetry != null) ...[
-            SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: onRetry,
-              child: Text('Retry'),
-            ),
+            const SizedBox(height: 20),
+            FilledButton(onPressed: onRetry, child: const Text('Retry')),
           ],
         ],
       ),

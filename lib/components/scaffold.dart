@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rockserwis_podcaster/components/mini_player.dart';
 
 class ScaffoldWithNestedNavigation extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
@@ -44,16 +45,30 @@ class ScaffoldWithNavigationBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selectedIndex,
-        destinations: const [
-          NavigationDestination(label: 'Podcasts', icon: Icon(Icons.home)),
-          NavigationDestination(
-              label: 'Favorites', icon: Icon(Icons.favorite_outline)),
-          NavigationDestination(label: 'History', icon: Icon(Icons.history)),
-          NavigationDestination(label: 'Player', icon: Icon(Icons.live_tv)),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MiniPlayer(),
+          NavigationBar(
+            selectedIndex: selectedIndex,
+            destinations: const [
+              NavigationDestination(
+                label: 'Podcasts',
+                icon: Icon(Icons.podcasts),
+              ),
+              NavigationDestination(
+                label: 'Favorites',
+                icon: Icon(Icons.favorite_outline),
+                selectedIcon: Icon(Icons.favorite),
+              ),
+              NavigationDestination(
+                label: 'History',
+                icon: Icon(Icons.history),
+              ),
+            ],
+            onDestinationSelected: onDestinationSelected,
+          ),
         ],
-        onDestinationSelected: onDestinationSelected,
       ),
     );
   }

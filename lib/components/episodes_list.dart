@@ -1,51 +1,94 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:rockserwis_podcaster/api/api.dart';
 import 'package:rockserwis_podcaster/app_routes.dart';
+import 'package:rockserwis_podcaster/components/cover.dart';
+import 'package:rockserwis_podcaster/components/empty_state.dart';
 import 'package:rockserwis_podcaster/models/episode.dart';
 import 'package:rockserwis_podcaster/models/podcast.dart';
 import 'package:rockserwis_podcaster/providers/download_repository.dart';
 import 'package:rockserwis_podcaster/providers/download_settings.dart';
 import 'package:rockserwis_podcaster/providers/player_repository.dart';
+import 'package:rockserwis_podcaster/utils/episode_format.dart';
 
+/// Plays [episode], or opens the player when it is already the current one.
+void playEpisode(
+  BuildContext context,
+  WidgetRef ref,
+  Episode episode, {
+  required List<Episode> queue,
+}) {
+  if (!episode.hasPodcast) return;
+
+  if (ref.read(currentEpisodeIdProvider) == episode.episodeId) {
+    context.push(AppRoutes.player);
+    return;
+  }
+
+  ref.read(playerRepositoryProvider.notifier)
+    ..setEpisodes(queue)
+    ..setAudioSource(episode);
+}
+
+/// A scrolling list of episodes from different podcasts, or from
+/// [currentPodcast].
 class EpisodesList extends StatelessWidget {
   final List<Episode> episodes;
   final Podcast? currentPodcast;
   final Future<void> Function()? onRefresh;
+  final EmptyState? emptyState;
 
   const EpisodesList({
     super.key,
     required this.episodes,
     this.currentPodcast,
     this.onRefresh,
+    this.emptyState,
   });
 
   @override
   Widget build(BuildContext context) {
-    final list = ListView.builder(
+    final list = CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: episodes.length,
-      itemBuilder: (context, index) {
-        Episode currentEpisode = episodes[index];
-
-        if (currentEpisode.imgPath == "" &&
-            currentPodcast != null &&
-            currentPodcast?.image != "") {
-          currentEpisode =
-              currentEpisode.copyWith(imgPath: currentPodcast!.image);
-        }
-
-        return EpisodeListTile(
-          currentEpisode: currentEpisode,
-          episodes: episodes,
-        );
-      },
+      slivers: [
+        if (episodes.isEmpty && emptyState != null)
+          SliverFillRemaining(hasScrollBody: false, child: emptyState)
+        else
+          SliverEpisodesList(
+            episodes: episodes,
+            currentPodcast: currentPodcast,
+          ),
+      ],
     );
 
     if (onRefresh == null) return list;
     return RefreshIndicator(onRefresh: onRefresh!, child: list);
+  }
+}
+
+class SliverEpisodesList extends StatelessWidget {
+  const SliverEpisodesList({
+    super.key,
+    required this.episodes,
+    this.currentPodcast,
+  });
+
+  final List<Episode> episodes;
+  final Podcast? currentPodcast;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverPadding(
+      padding: const EdgeInsets.only(top: 4, bottom: 24),
+      sliver: SliverList.builder(
+        itemCount: episodes.length,
+        itemBuilder: (context, index) => EpisodeListTile(
+          currentEpisode: episodes[index],
+          episodes: episodes,
+          currentPodcast: currentPodcast,
+        ),
+      ),
+    );
   }
 }
 
@@ -54,78 +97,110 @@ class EpisodeListTile extends ConsumerWidget {
     super.key,
     required this.episodes,
     required this.currentEpisode,
+    this.currentPodcast,
   });
 
   final List<Episode> episodes;
   final Episode currentEpisode;
+  final Podcast? currentPodcast;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final apiProvider = ref.read(apiRepositoryProvider);
-    final favoriteIcon = currentEpisode.isFavorited
-        ? Icon(Icons.favorite, color: const Color.fromARGB(255, 189, 69, 60))
-        : SizedBox.shrink();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isCurrent =
+        ref.watch(currentEpisodeIdProvider) == currentEpisode.episodeId;
 
-    final playerRepositoryNotifier =
-        ref.read(playerRepositoryProvider.notifier);
+    // Many shows give every episode the show's name. On the show's own page
+    // the date is then what tells the episodes apart.
+    final datedOnly = currentEpisode.name == currentPodcast?.podcastName;
+    final title = datedOnly ? currentEpisode.longDate : currentEpisode.name;
+    final details = [
+      if (!datedOnly) currentEpisode.shortDate,
+      ?currentEpisode.statusLabel,
+    ].join(' · ');
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        leading: currentEpisode.imgPath != ""
-            ? CachedNetworkImage(
-                imageUrl: apiProvider.getImagePath(currentEpisode.imgPath),
-                placeholder: (context, url) => SizedBox(
-                  height: 56.0,
-                  width: 56.0,
-                  child: const Center(child: CircularProgressIndicator()),
-                ),
-                errorWidget: (context, url, error) => const Icon(Icons.error),
-              )
-            : const Icon(Icons.podcasts, size: 56),
-        title: Text(
-          currentEpisode.getEpisodeTitle,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Row(
-          children: [
-            Text('Duration: ${currentEpisode.getReadableDuration}'),
-            SizedBox(width: 10),
-            currentEpisode.progress > 0 && currentEpisode.total > 0
-                ? Expanded(
-                    child: LinearProgressIndicator(
-                      value: currentEpisode.progress / currentEpisode.total,
+    return Material(
+      color: isCurrent ? scheme.surfaceContainerHigh : Colors.transparent,
+      child: InkWell(
+        onTap: () => playEpisode(context, ref, currentEpisode, queue: episodes),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+          child: Row(
+            children: [
+              Cover(
+                path: episodeCoverPath(ref, currentEpisode),
+                size: 64,
+                radius: 10,
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  )
-                : Spacer(),
-            SizedBox(width: 10),
-          ],
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        if (isCurrent) ...[
+                          Icon(
+                            Icons.graphic_eq,
+                            size: 16,
+                            color: scheme.primary,
+                            semanticLabel: 'In the player',
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        if (currentEpisode.isFavorited) ...[
+                          Icon(
+                            Icons.favorite,
+                            size: 14,
+                            color: scheme.onSurfaceVariant,
+                            semanticLabel: 'Favorite',
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Flexible(
+                          child: Text(
+                            details,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (currentEpisode.isStarted &&
+                        !currentEpisode.isFinished) ...[
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: currentEpisode.progressFraction,
+                        minHeight: 3,
+                        borderRadius: BorderRadius.circular(2),
+                        backgroundColor: scheme.surfaceContainerHighest,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 4),
+              DownloadButton(episode: currentEpisode),
+            ],
+          ),
         ),
-        trailing: Wrap(
-          spacing: 12,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            favoriteIcon,
-            _DownloadButton(episode: currentEpisode),
-            const Icon(Icons.play_circle),
-          ],
-        ),
-        onTap: () {
-          if (currentEpisode.hasPodcast) {
-            playerRepositoryNotifier.setEpisodes(episodes);
-            playerRepositoryNotifier.setAudioSource(currentEpisode);
-
-            context.go(AppRoutes.player);
-          }
-        },
       ),
     );
   }
 }
 
-class _DownloadButton extends ConsumerWidget {
-  const _DownloadButton({required this.episode});
+/// Downloads the episode, and shows or cancels its download.
+class DownloadButton extends ConsumerWidget {
+  const DownloadButton({super.key, required this.episode});
 
   final Episode episode;
 
@@ -138,13 +213,15 @@ class _DownloadButton extends ConsumerWidget {
 
     if (episode.downloadedPath != null) {
       return IconButton(
-        icon: const Icon(Icons.cloud_done, color: Colors.green),
-        tooltip: 'Downloaded — tap to remove',
+        icon: const Icon(Icons.download_done),
+        tooltip: 'Downloaded: tap to remove',
         onPressed: () => _confirmDelete(context, ref),
       );
     }
 
-    final progressAsync = ref.watch(downloadProgressProvider(episode.episodeId));
+    final progressAsync = ref.watch(
+      downloadProgressProvider(episode.episodeId),
+    );
     final progress = progressAsync.asData?.value;
 
     if (progress != null && progress >= 0 && progress < 1) {
@@ -175,7 +252,7 @@ class _DownloadButton extends ConsumerWidget {
     }
 
     return IconButton(
-      icon: const Icon(Icons.download),
+      icon: const Icon(Icons.download_outlined),
       tooltip: 'Download episode',
       onPressed: () =>
           ref.read(downloadRepositoryProvider).downloadEpisode(episode),

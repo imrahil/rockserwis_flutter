@@ -237,3 +237,9 @@ class PlayerRepository extends _$PlayerRepository {
         .logEpisodePlay(currentEpisode, fromDownload: hasLocal);
   }
 }
+
+/// The id of the episode in the player, or null when there is none. Lists
+/// watch this rather than the player state, which changes during playback.
+@riverpod
+int? currentEpisodeId(Ref ref) =>
+    ref.watch(playerRepositoryProvider).currentEpisode?.episodeId;

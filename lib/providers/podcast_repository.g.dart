@@ -139,6 +139,61 @@ abstract class _$AllPodcasts extends $AsyncNotifier<List<Podcast>> {
   }
 }
 
+/// Podcasts by [Podcast.podcastId], empty until they are loaded. Used for the
+/// name and cover of an episode's podcast.
+
+@ProviderFor(podcastsById)
+final podcastsByIdProvider = PodcastsByIdProvider._();
+
+/// Podcasts by [Podcast.podcastId], empty until they are loaded. Used for the
+/// name and cover of an episode's podcast.
+
+final class PodcastsByIdProvider
+    extends
+        $FunctionalProvider<
+          Map<int, Podcast>,
+          Map<int, Podcast>,
+          Map<int, Podcast>
+        >
+    with $Provider<Map<int, Podcast>> {
+  /// Podcasts by [Podcast.podcastId], empty until they are loaded. Used for the
+  /// name and cover of an episode's podcast.
+  PodcastsByIdProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'podcastsByIdProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$podcastsByIdHash();
+
+  @$internal
+  @override
+  $ProviderElement<Map<int, Podcast>> $createElement(
+    $ProviderPointer pointer,
+  ) => $ProviderElement(pointer);
+
+  @override
+  Map<int, Podcast> create(Ref ref) {
+    return podcastsById(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Map<int, Podcast> value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Map<int, Podcast>>(value),
+    );
+  }
+}
+
+String _$podcastsByIdHash() => r'ad8c9909efecc5d18894faf0cadb6e1c4398a4c2';
+
 @ProviderFor(favoritedPodcasts)
 final favoritedPodcastsProvider = FavoritedPodcastsProvider._();
 
