@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rockserwis_podcaster/components/empty_state.dart';
 import 'package:rockserwis_podcaster/components/error_prompt.dart';
 import 'package:rockserwis_podcaster/components/podcasts_list.dart';
 import 'package:rockserwis_podcaster/providers/podcast_repository.dart';
@@ -17,6 +18,11 @@ class FavoritePodcastsPage extends ConsumerWidget {
         skipLoadingOnReload: true,
         data: (podcasts) => PodcastsList(
           podcasts: podcasts,
+          emptyState: const EmptyState(
+            icon: Icons.favorite_outline,
+            title: 'No favorite podcasts',
+            message: 'Tap the heart on a show to keep it here.',
+          ),
           onRefresh: () => ref.refresh(favoritedPodcastsProvider.future),
         ),
         loading: () => const Center(child: CircularProgressIndicator()),

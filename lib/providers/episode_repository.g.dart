@@ -294,6 +294,57 @@ final class HistoryEpisodesProvider
 
 String _$historyEpisodesHash() => r'bd9b189838508fd0035d85419a8a0504aba97d86';
 
+/// Episodes that were started but not finished, most recently played first.
+///
+/// Clearing the history also clears this list: it resets [Episode.updatedAt].
+
+@ProviderFor(unfinishedEpisodes)
+final unfinishedEpisodesProvider = UnfinishedEpisodesProvider._();
+
+/// Episodes that were started but not finished, most recently played first.
+///
+/// Clearing the history also clears this list: it resets [Episode.updatedAt].
+
+final class UnfinishedEpisodesProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<Episode>>,
+          List<Episode>,
+          FutureOr<List<Episode>>
+        >
+    with $FutureModifier<List<Episode>>, $FutureProvider<List<Episode>> {
+  /// Episodes that were started but not finished, most recently played first.
+  ///
+  /// Clearing the history also clears this list: it resets [Episode.updatedAt].
+  UnfinishedEpisodesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'unfinishedEpisodesProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$unfinishedEpisodesHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<Episode>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<Episode>> create(Ref ref) {
+    return unfinishedEpisodes(ref);
+  }
+}
+
+String _$unfinishedEpisodesHash() =>
+    r'842cfccbf44dce1e3da583f27812b76b68d1eb66';
+
 /// Fetches all favorited episodes from the database.
 
 @ProviderFor(favoritedEpisodes)

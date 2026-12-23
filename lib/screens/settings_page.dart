@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:rockserwis_podcaster/api/api.dart';
+import 'package:rockserwis_podcaster/app_routes.dart';
 import 'package:rockserwis_podcaster/providers/download_settings.dart';
+import 'package:rockserwis_podcaster/utils/analytics.dart';
 import 'package:rockserwis_podcaster/utils/app_theme_mode.dart';
 
 class SettingsPage extends ConsumerWidget {
@@ -15,38 +19,43 @@ class SettingsPage extends ConsumerWidget {
     0: 'Unlimited',
   };
 
+  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+    await ref.read(apiRepositoryProvider).logout();
+    ref.read(analyticsProvider).logLogout();
+
+    if (!context.mounted) return;
+    while (context.canPop()) {
+      context.pop();
+    }
+    context.go(AppRoutes.login);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(appThemeModeProvider);
     final settings = ref.watch(downloadSettingsProvider);
-    final settingsNotifier =
-        ref.read(downloadSettingsProvider.notifier);
+    final settingsNotifier = ref.read(downloadSettingsProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         children: [
           _SectionHeader(title: 'Appearance'),
-          ListTile(
-            leading: const Icon(Icons.brightness_6),
-            title: const Text('Theme'),
-            trailing: DropdownButton<ThemeMode>(
-              value: themeMode,
-              onChanged: (mode) {
-                if (mode != null) {
-                  ref.read(appThemeModeProvider.notifier).setTheme(mode);
-                }
-              },
-              items: const [
-                DropdownMenuItem(
-                    value: ThemeMode.system, child: Text('System')),
-                DropdownMenuItem(
-                    value: ThemeMode.light, child: Text('Light')),
-                DropdownMenuItem(value: ThemeMode.dark, child: Text('Dark')),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(value: ThemeMode.system, label: Text('System')),
+                ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
               ],
+              selected: {themeMode},
+              showSelectedIcon: false,
+              onSelectionChanged: (selection) => ref
+                  .read(appThemeModeProvider.notifier)
+                  .setTheme(selection.single),
             ),
           ),
-          const Divider(),
           _SectionHeader(title: 'Downloads'),
           SwitchListTile(
             secondary: const Icon(Icons.download),
@@ -88,10 +97,9 @@ class SettingsPage extends ConsumerWidget {
                     }
                   : null,
               items: _storageOptions.entries
-                  .map((e) => DropdownMenuItem(
-                        value: e.key,
-                        child: Text(e.value),
-                      ))
+                  .map(
+                    (e) => DropdownMenuItem(value: e.key, child: Text(e.value)),
+                  )
                   .toList(),
             ),
           ),
@@ -102,6 +110,12 @@ class SettingsPage extends ConsumerWidget {
             onChanged: settings.downloadsEnabled
                 ? settingsNotifier.setAutoDeleteAfterPlayed
                 : null,
+          ),
+          const _SectionHeader(title: 'Account'),
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: const Text('Log out'),
+            onTap: () => _logout(context, ref),
           ),
         ],
       ),
@@ -116,13 +130,8 @@ class _SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-            ),
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
     );
   }
 }

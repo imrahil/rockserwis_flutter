@@ -60,3 +60,52 @@ abstract class _$PlayerRepository extends $Notifier<EpisodePlayerState> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// The id of the episode in the player, or null when there is none. Lists
+/// watch this rather than the player state, which changes during playback.
+
+@ProviderFor(currentEpisodeId)
+final currentEpisodeIdProvider = CurrentEpisodeIdProvider._();
+
+/// The id of the episode in the player, or null when there is none. Lists
+/// watch this rather than the player state, which changes during playback.
+
+final class CurrentEpisodeIdProvider
+    extends $FunctionalProvider<int?, int?, int?>
+    with $Provider<int?> {
+  /// The id of the episode in the player, or null when there is none. Lists
+  /// watch this rather than the player state, which changes during playback.
+  CurrentEpisodeIdProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'currentEpisodeIdProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$currentEpisodeIdHash();
+
+  @$internal
+  @override
+  $ProviderElement<int?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  int? create(Ref ref) {
+    return currentEpisodeId(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int?>(value),
+    );
+  }
+}
+
+String _$currentEpisodeIdHash() => r'69024545c5690fdbed4e1929ecceae63f68eb5b6';

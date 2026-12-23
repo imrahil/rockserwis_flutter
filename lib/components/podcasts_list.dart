@@ -1,31 +1,33 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:rockserwis_podcaster/api/api.dart';
 import 'package:rockserwis_podcaster/app_routes.dart';
+import 'package:rockserwis_podcaster/components/cover.dart';
+import 'package:rockserwis_podcaster/components/empty_state.dart';
 import 'package:rockserwis_podcaster/models/podcast.dart';
 
+/// A scrolling grid of podcast covers.
 class PodcastsList extends StatelessWidget {
   final List<Podcast> podcasts;
   final Future<void> Function()? onRefresh;
+  final EmptyState? emptyState;
 
   const PodcastsList({
     super.key,
     required this.podcasts,
     this.onRefresh,
+    this.emptyState,
   });
 
   @override
   Widget build(BuildContext context) {
-    final list = ListView.builder(
+    final list = CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: podcasts.length,
-      itemBuilder: (context, index) {
-        Podcast currentPodcast = podcasts[index];
-
-        return PodcastListTile(currentPodcast: currentPodcast);
-      },
+      slivers: [
+        if (podcasts.isEmpty && emptyState != null)
+          SliverFillRemaining(hasScrollBody: false, child: emptyState)
+        else
+          SliverPodcastsGrid(podcasts: podcasts),
+      ],
     );
 
     if (onRefresh == null) return list;
@@ -33,44 +35,96 @@ class PodcastsList extends StatelessWidget {
   }
 }
 
-class PodcastListTile extends ConsumerWidget {
-  const PodcastListTile({
-    super.key,
-    required this.currentPodcast,
-  });
+class SliverPodcastsGrid extends StatelessWidget {
+  const SliverPodcastsGrid({super.key, required this.podcasts});
 
-  final Podcast currentPodcast;
+  final List<Podcast> podcasts;
+
+  static const _gap = 16.0;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final apiProvider = ref.read(apiRepositoryProvider);
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-      child: ListTile(
-        contentPadding: const EdgeInsets.all(16),
-        leading: currentPodcast.image != ""
-            ? CachedNetworkImage(
-                // Use CachedNetworkImage
-                imageUrl: apiProvider.getImagePath(currentPodcast.image),
-                placeholder: (context, url) => SizedBox(
-                  height: 56.0,
-                  width: 56.0,
-                  child: const Center(child: CircularProgressIndicator()),
-                ),
-                errorWidget: (context, url, error) => const Icon(Icons.error),
-                fit: BoxFit.cover,
-              )
-            : const Icon(Icons.podcasts, size: 56),
-        title: Text(
-          currentPodcast.podcastName,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Text('Podcast ID: ${currentPodcast.podcastId}'),
-        trailing: const Icon(Icons.arrow_forward),
+    // The text below a cover: two lines for the name and one for the authors.
+    double lines(TextStyle style, int count) =>
+        scaler.scale(style.fontSize!) * style.height! * count;
+    final textHeight =
+        8 +
+        lines(textTheme.titleSmall!, 2) +
+        2 +
+        lines(textTheme.bodySmall!, 1) +
+        2;
+
+    return SliverPadding(
+      padding: const EdgeInsets.fromLTRB(_gap, 8, _gap, 24),
+      sliver: SliverLayoutBuilder(
+        builder: (context, constraints) {
+          final columns = (constraints.crossAxisExtent / 190).round().clamp(
+            2,
+            6,
+          );
+          final width =
+              (constraints.crossAxisExtent - _gap * (columns - 1)) / columns;
+
+          return SliverGrid.builder(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: _gap,
+              mainAxisSpacing: 12,
+              mainAxisExtent: width + textHeight,
+            ),
+            itemCount: podcasts.length,
+            itemBuilder: (context, index) =>
+                PodcastTile(podcast: podcasts[index]),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class PodcastTile extends StatelessWidget {
+  const PodcastTile({super.key, required this.podcast});
+
+  final Podcast podcast;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Semantics(
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
         onTap: () => context.push(
           '${AppRoutes.podcasts}/${AppRoutes.episodes}',
-          extra: currentPodcast,
+          extra: podcast,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Cover(path: podcast.image),
+            const SizedBox(height: 8),
+            Text(
+              podcast.podcastName,
+              style: theme.textTheme.titleSmall,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (podcast.authors.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(
+                podcast.authors.map((author) => author.name).join(', '),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ],
         ),
       ),
     );

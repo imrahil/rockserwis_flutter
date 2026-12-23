@@ -1,12 +1,14 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mockito/annotations.dart';
 import 'package:rockserwis_podcaster/api/api.dart';
+import 'package:rockserwis_podcaster/components/cover.dart';
 import 'package:rockserwis_podcaster/components/episodes_list.dart';
 import 'package:rockserwis_podcaster/providers/download_repository.dart';
+import 'package:rockserwis_podcaster/providers/player_repository.dart';
+import 'package:rockserwis_podcaster/utils/episode_format.dart';
 import 'package:rockserwis_podcaster/utils/shared_preferences_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,6 +38,7 @@ void main() {
           overrides: [
             sharedPreferencesProvider.overrideWith((ref) => sharedPreferences),
             apiRepositoryProvider.overrideWith((ref) => api),
+            currentEpisodeIdProvider.overrideWith((ref) => null),
           ],
           child: MaterialApp(
             home: Scaffold(
@@ -48,13 +51,16 @@ void main() {
         ),
       );
 
-      expect(find.byType(ListTile), findsNWidgets(parsedMockEpisodes.length));
-      expect(find.byType(CachedNetworkImage),
-          findsNWidgets(parsedMockEpisodes.length));
+      expect(find.byType(EpisodeListTile), findsNWidgets(parsedMockEpisodes.length));
+      expect(find.byType(Cover), findsNWidgets(parsedMockEpisodes.length));
 
       for (var i = 0; i < parsedMockEpisodes.length; i++) {
         final episode = parsedMockEpisodes[i];
-        expect(find.text(episode.getEpisodeTitle), findsOneWidget);
+        expect(find.text(episode.name), findsWidgets);
+        expect(
+          find.text('${episode.shortDate} · ${episode.statusLabel}'),
+          findsOneWidget,
+        );
       }
     });
 
@@ -73,6 +79,7 @@ void main() {
           overrides: [
             sharedPreferencesProvider.overrideWith((ref) => sharedPreferences),
             apiRepositoryProvider.overrideWith((ref) => api),
+            currentEpisodeIdProvider.overrideWith((ref) => null),
             // Every episode's download is queued but hasn't started.
             downloadProgressProvider
                 .overrideWith((ref, episodeId) => Stream.value(0.0)),

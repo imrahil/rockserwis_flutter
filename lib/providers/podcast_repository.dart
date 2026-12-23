@@ -80,6 +80,15 @@ class AllPodcasts extends _$AllPodcasts {
   }
 }
 
+/// Podcasts by [Podcast.podcastId], empty until they are loaded. Used for the
+/// name and cover of an episode's podcast.
+@riverpod
+Map<int, Podcast> podcastsById(Ref ref) {
+  final podcasts = ref.watch(allPodcastsProvider).value ?? const <Podcast>[];
+
+  return {for (final podcast in podcasts) podcast.podcastId: podcast};
+}
+
 @riverpod
 Future<List<Podcast>> favoritedPodcasts(Ref ref) async {
   final allPodcastsList = await ref.watch(allPodcastsProvider.future);

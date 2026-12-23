@@ -35,7 +35,6 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   audio_service: ^0.18.15
   audio_video_progress_bar: ^3.0.0
-  awesome_snackbar_content: ^0.1.4
   cached_network_image: ^4.0.6
   connectivity_plus: ^7.1.1
   cupertino_icons: ^2.0.0
@@ -88,6 +87,12 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  fonts:
+    # Headings (SIL Open Font License, see assets/fonts/Archivo-OFL.txt).
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/Archivo.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
