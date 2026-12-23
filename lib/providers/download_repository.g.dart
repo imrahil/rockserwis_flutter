@@ -55,7 +55,45 @@ final class DownloadRepositoryProvider
 }
 
 String _$downloadRepositoryHash() =>
-    r'5fca5519f5cab6fc41ed097fa23b3f99504ddcd5';
+    r'82c0d8f1dd494b65d8862b0934e150bc8f857662';
+
+/// Whether the device is connected to Wi-Fi, updated as that changes.
+
+@ProviderFor(onWifi)
+final onWifiProvider = OnWifiProvider._();
+
+/// Whether the device is connected to Wi-Fi, updated as that changes.
+
+final class OnWifiProvider
+    extends $FunctionalProvider<AsyncValue<bool>, bool, Stream<bool>>
+    with $FutureModifier<bool>, $StreamProvider<bool> {
+  /// Whether the device is connected to Wi-Fi, updated as that changes.
+  OnWifiProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'onWifiProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$onWifiHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $StreamProviderElement(pointer);
+
+  @override
+  Stream<bool> create(Ref ref) {
+    return onWifi(ref);
+  }
+}
+
+String _$onWifiHash() => r'3db8e5b5f7acb4fee41ec50ecea2541608f167fd';
 
 @ProviderFor(downloadProgress)
 final downloadProgressProvider = DownloadProgressFamily._();

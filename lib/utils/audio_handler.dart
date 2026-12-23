@@ -69,6 +69,16 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   /// yet.
   bool _needsReload = false;
 
+  /// Whether an episode is being loaded to be played: until it plays, the
+  /// media session reports it as starting to play (connecting / buffering)
+  /// instead of paused, see [_loadAndPlay].
+  bool _startingPlayback = false;
+
+  /// The error code just_audio reports when a load is aborted because another
+  /// one replaced it (its `PlayerInterruptedException` code). It also arrives
+  /// through the player's error stream, but isn't a playback error.
+  static const _abortedErrorCode = 10000000;
+
   final _playbackErrors = StreamController<PlayerException>.broadcast();
 
   /// Emits once each time playback stops because of an error, so the UI can
@@ -115,10 +125,27 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   /// Publishes the player's state to the media session (notification,
   /// Android Auto, lock screen, the app's own UI).
   void _broadcastState() {
+    final playing = _player.playing || _startingPlayback;
+    var processingState = const {
+      ProcessingState.idle: AudioProcessingState.idle,
+      ProcessingState.loading: AudioProcessingState.loading,
+      ProcessingState.buffering: AudioProcessingState.buffering,
+      ProcessingState.ready: AudioProcessingState.ready,
+      ProcessingState.completed: AudioProcessingState.completed,
+    }[_player.processingState]!;
+    // While an episode is loaded to be played, the player can still report
+    // the previous episode's state, or the new one as ready but paused. The
+    // media session shows it as connecting until it plays, so that Android
+    // Auto opens its player instead of seeing a paused or stopped episode.
+    if (_startingPlayback &&
+        processingState != AudioProcessingState.buffering) {
+      processingState = AudioProcessingState.loading;
+    }
+
     playbackState.add(playbackState.value.copyWith(
       controls: [
         MediaControl.rewind,
-        if (_player.playing) MediaControl.pause else MediaControl.play,
+        if (playing) MediaControl.pause else MediaControl.play,
         MediaControl.stop,
         MediaControl.fastForward,
       ],
@@ -128,14 +155,8 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
         MediaAction.seekBackward,
       },
       androidCompactActionIndices: const [0, 1, 3],
-      processingState: const {
-        ProcessingState.idle: AudioProcessingState.idle,
-        ProcessingState.loading: AudioProcessingState.loading,
-        ProcessingState.buffering: AudioProcessingState.buffering,
-        ProcessingState.ready: AudioProcessingState.ready,
-        ProcessingState.completed: AudioProcessingState.completed,
-      }[_player.processingState]!,
-      playing: _player.playing,
+      processingState: processingState,
+      playing: playing,
       updatePosition: _player.position,
       bufferedPosition: _player.bufferedPosition,
       speed: _player.speed,
@@ -158,7 +179,8 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     }
     final source = _source;
     if (_needsReload && source != null) {
-      if (!await _load(source, _resumePosition)) return;
+      await _loadAndPlay(source, _resumePosition);
+      return;
     }
     await _player.play();
   }
@@ -185,11 +207,20 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   @override
-  Future<void> pause() => _player.pause();
+  Future<void> pause() async {
+    if (_startingPlayback) {
+      // Paused while loading: don't play once loaded. The player itself
+      // isn't playing yet, so it reports no change: publish it here.
+      _startingPlayback = false;
+      _broadcastState();
+    }
+    await _player.pause();
+  }
 
   @override
   Future<void> stop() async {
     _cancelIdleTimer();
+    _startingPlayback = false;
     // Moving to the idle state makes audio_service stop its foreground service.
     await _player.stop();
   }
@@ -247,14 +278,9 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     return newPosition;
   }
 
-  /// Loads [source] for [item]. Returns whether it loaded; if it failed
+  /// Loads [source] for [item], and with [playWhenReady] plays it once
+  /// loaded (see [_loadAndPlay]). Returns whether it loaded; if it failed
   /// because of an error, [playbackErrors] has reported it.
-  ///
-  /// With [playWhenReady], playback is requested before loading, so the
-  /// media session goes from connecting / buffering straight to playing.
-  /// Playing only after loading reports the episode as paused in between,
-  /// which can keep Android Auto on its browse list instead of opening its
-  /// player.
   Future<bool> setAudioSource(
     AudioSource source,
     MediaItem item,
@@ -266,14 +292,42 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     mediaItem.add(item);
     queue.add([item]);
 
-    if (playWhenReady) {
-      // play() completes only when playback pauses, so don't wait for it. A
-      // failed load pauses again (see _onPlaybackError).
+    if (playWhenReady) return _loadAndPlay(source, initialPosition);
+    _startingPlayback = false;
+    return _load(source, initialPosition);
+  }
+
+  /// Loads [source] and plays it. Returns whether it loaded.
+  ///
+  /// Playback is requested only once the source has loaded. Requesting it
+  /// before makes just_audio load the source twice when its platform player
+  /// isn't active (after stop(), an error or on a cold start): the second
+  /// load aborts the first, which reports a "Connection aborted" error, and
+  /// playback never starts. Android Auto then stays on "Getting your
+  /// selection" and shows an error.
+  ///
+  /// Meanwhile the media session reports the episode as connecting and
+  /// playing (see [_broadcastState]), not as paused, so that Android Auto
+  /// opens its player.
+  Future<bool> _loadAndPlay(AudioSource source, Duration position) async {
+    _startingPlayback = true;
+    _broadcastState();
+
+    final loaded = await _load(source, position);
+    // Another episode was loaded meanwhile and is started by its own call,
+    // or playback was paused, stopped or failed while this one loaded.
+    if (!identical(source, _source) || !_startingPlayback) return loaded;
+
+    if (loaded) {
+      // play() completes only when playback pauses, so don't wait for it.
+      // It reports `playing` at once, before the flag below is cleared.
       unawaited(_player.play().catchError((Object e, StackTrace st) {
         logger.e('Could not start playback', error: e, stackTrace: st);
       }));
     }
-    return _load(source, initialPosition);
+    _startingPlayback = false;
+    _broadcastState();
+    return loaded;
   }
 
   /// Replaces the current source with [source] for the same episode (its
@@ -285,7 +339,8 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     if (_player.processingState == ProcessingState.completed) return;
 
     _source = source;
-    if (_needsReload || _player.processingState == ProcessingState.idle) {
+    final idle = _player.processingState == ProcessingState.idle;
+    if (!_startingPlayback && (_needsReload || idle)) {
       // Nothing is loaded (after an error or stop()): the next play() loads
       // the new source from where playback stopped.
       if (!_needsReload) _resumePosition = _player.position;
@@ -293,10 +348,17 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
       return;
     }
 
-    final wasPlaying = _player.playing;
-    if (await _load(source, _player.position) && wasPlaying) {
+    final loaded = await _load(source, _player.position);
+    if (!identical(source, _source)) return;
+    // Also play if the streamed source was still loading to be played: this
+    // load interrupted that one, so it is played from here.
+    if (loaded && (_player.playing || _startingPlayback)) {
       // play() completes only when playback pauses, so don't wait for it.
       unawaited(_player.play());
+    }
+    if (_startingPlayback) {
+      _startingPlayback = false;
+      _broadcastState();
     }
   }
 
@@ -320,6 +382,13 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   void _onPlaybackError(PlayerException error) {
+    if (error.code == _abortedErrorCode) {
+      // A load was replaced by a newer one, e.g. another episode was picked
+      // while one was still loading: not an error. Pausing here would stop
+      // the newer episode.
+      logger.d('Load aborted: ${error.message}');
+      return;
+    }
     logger.w('Playback error ${error.code}: ${error.message}');
     // A failed load reports the same error through the error stream and the
     // setAudioSource() call: only tell the UI once.
@@ -328,7 +397,9 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     _needsReload = true;
     if (_player.position > Duration.zero) _resumePosition = _player.position;
     // Show the play button instead of a player stuck "playing" nothing.
+    _startingPlayback = false;
     _player.pause().catchError((Object _) {});
+    _broadcastState();
     _playbackErrors.add(error);
   }
 }

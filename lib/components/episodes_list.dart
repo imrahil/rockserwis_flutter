@@ -131,7 +131,8 @@ class _DownloadButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(downloadSettingsProvider).downloadsEnabled) {
+    final settings = ref.watch(downloadSettingsProvider);
+    if (!settings.downloadsEnabled) {
       return const SizedBox.shrink();
     }
 
@@ -147,6 +148,16 @@ class _DownloadButton extends ConsumerWidget {
     final progress = progressAsync.asData?.value;
 
     if (progress != null && progress >= 0 && progress < 1) {
+      // Queued, but held back by the "Wi-Fi only" setting: say so rather
+      // than show a spinner that never moves.
+      if (settings.wifiOnly && ref.watch(onWifiProvider).value == false) {
+        return IconButton(
+          icon: const Icon(Icons.wifi_off),
+          tooltip: 'Waiting for Wi-Fi',
+          onPressed: () => _showWaitingForWifi(context, ref),
+        );
+      }
+
       return IconButton(
         icon: SizedBox(
           height: 20,
@@ -169,6 +180,47 @@ class _DownloadButton extends ConsumerWidget {
       onPressed: () =>
           ref.read(downloadRepositoryProvider).downloadEpisode(episode),
     );
+  }
+
+  Future<void> _showWaitingForWifi(BuildContext context, WidgetRef ref) async {
+    final action = await showDialog<_WaitingForWifiAction>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Waiting for Wi-Fi'),
+        content: const Text(
+          'This download starts once you connect to Wi-Fi, because '
+          '"Wi-Fi only" is on in Settings.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () =>
+                Navigator.of(ctx).pop(_WaitingForWifiAction.cancel),
+            child: const Text('Cancel download'),
+          ),
+          TextButton(
+            onPressed: () =>
+                Navigator.of(ctx).pop(_WaitingForWifiAction.useMobileData),
+            child: const Text('Use mobile data'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Wait'),
+          ),
+        ],
+      ),
+    );
+
+    switch (action) {
+      case _WaitingForWifiAction.cancel:
+        await ref
+            .read(downloadRepositoryProvider)
+            .cancelDownload(episode.episodeId);
+      case _WaitingForWifiAction.useMobileData:
+        // Turns "Wi-Fi only" off, which also starts the queued downloads.
+        await ref.read(downloadSettingsProvider.notifier).setWifiOnly(false);
+      case null:
+        break;
+    }
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
@@ -195,3 +247,5 @@ class _DownloadButton extends ConsumerWidget {
     }
   }
 }
+
+enum _WaitingForWifiAction { cancel, useMobileData }

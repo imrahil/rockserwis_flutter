@@ -63,6 +63,8 @@ dev_dependencies:
     sdk: flutter
   integration_test:
     sdk: flutter
+  # Lets tests fake the native audio player (test/utils/audio_handler_test.dart).
+  just_audio_platform_interface: ^4.6.0
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is

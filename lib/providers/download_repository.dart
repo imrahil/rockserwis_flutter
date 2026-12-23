@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:background_downloader/background_downloader.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderListenableSelect;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -35,8 +37,30 @@ class DownloadRepository {
 
   static const _estimatedFileBytes = 150 * 1024 * 1024;
 
+  final _waitingForWifi = StreamController<void>.broadcast();
+
+  /// Emits when a download waits for Wi-Fi because of the "Wi-Fi only"
+  /// setting, so the UI can tell the user why it doesn't start: once each
+  /// time the user starts a download, and for downloads the app starts
+  /// itself only when no other download was queued yet.
+  Stream<void> get waitingForWifi => _waitingForWifi.stream;
+
   void _init() {
     _downloader.updates.listen(_handleUpdate);
+  }
+
+  /// Applies the "Wi-Fi only" setting to downloads already queued, too: they
+  /// keep the setting they were queued with otherwise, so turning it off
+  /// would leave them waiting for Wi-Fi.
+  Future<void> applyWifiOnly(bool wifiOnly) async {
+    try {
+      await _downloader.requireWiFi(
+        wifiOnly ? RequireWiFi.forAllTasks : RequireWiFi.forNoTasks,
+      );
+    } catch (e, st) {
+      logger.e('Could not apply the Wi-Fi only setting',
+          error: e, stackTrace: st);
+    }
   }
 
   StreamController<double> _controllerFor(int episodeId) {
@@ -105,9 +129,14 @@ class DownloadRepository {
 
     _lastProgress[episode.episodeId] = 0.0;
     _controllerFor(episode.episodeId).add(0.0);
+    final othersQueued = _pendingDownloadIds.isNotEmpty;
     _pendingDownloadIds.add(episode.episodeId);
 
     await _downloader.enqueue(task);
+
+    if (settings.wifiOnly && (!auto || !othersQueued) && !await isOnWifi()) {
+      _waitingForWifi.add(null);
+    }
 
     ref.read(analyticsProvider).logDownloadStart(episode, auto: auto);
   }
@@ -250,9 +279,31 @@ class DownloadRepository {
   }
 }
 
+/// Whether the device is connected to Wi-Fi, which downloads need while the
+/// "Wi-Fi only" setting is on.
+Future<bool> isOnWifi() async =>
+    _hasWifi(await Connectivity().checkConnectivity());
+
+bool _hasWifi(List<ConnectivityResult> results) =>
+    results.contains(ConnectivityResult.wifi);
+
 @Riverpod(keepAlive: true)
 DownloadRepository downloadRepository(Ref ref) {
-  return DownloadRepository(ref: ref);
+  final repository = DownloadRepository(ref: ref);
+  ref.listen(
+    downloadSettingsProvider.select((settings) => settings.wifiOnly),
+    (_, wifiOnly) => repository.applyWifiOnly(wifiOnly),
+    fireImmediately: true,
+  );
+  return repository;
+}
+
+/// Whether the device is connected to Wi-Fi, updated as that changes.
+@Riverpod(keepAlive: true)
+Stream<bool> onWifi(Ref ref) async* {
+  final connectivity = Connectivity();
+  yield _hasWifi(await connectivity.checkConnectivity());
+  yield* connectivity.onConnectivityChanged.map(_hasWifi);
 }
 
 @riverpod
