@@ -1,6 +1,6 @@
 [tools]
 flutter = "3.50.4"
-java = "temurin-17"
+java = "temurin-25"
 
 [env]
 ANDROID_HOME = "{{env.HOME}}/Android/Sdk"
