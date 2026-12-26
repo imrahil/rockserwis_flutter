@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:rockserwis_podcaster/utils/diagnostics.dart';
 import 'package:rockserwis_podcaster/utils/logger.dart';
 import 'package:rockserwis_podcaster/utils/media_library.dart';
 
@@ -139,7 +140,125 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
       mediaItem.add(item);
       if (item != null && queue.value.isNotEmpty) queue.add([item]);
     });
+
+    if (Diagnostics.enabled) _logChanges();
   }
+
+  /// Logs what the media session reports, what the player does, and when
+  /// other apps take over the audio.
+  void _logChanges() {
+    playbackState
+        .map((state) => '${state.processingState.name}, '
+            'playing: ${state.playing}, queueIndex: ${state.queueIndex}, '
+            'error: ${state.errorMessage}')
+        .distinct()
+        .listen((state) => Diagnostics.log('session', state));
+    mediaItem
+        .map((item) => 'episode ${item?.id} "${item?.title}", '
+            'duration: ${item?.duration}, art: ${item?.artUri}')
+        .distinct()
+        .listen((item) => Diagnostics.log('session', item));
+    queue
+        .map((items) => 'queue ${items.map((item) => item.id).toList()}')
+        .distinct()
+        .listen((items) => Diagnostics.log('session', items));
+
+    _player.playerStateStream.listen((state) => Diagnostics.log(
+        'player', '${state.processingState.name}, playing: ${state.playing}'));
+    _player.errorStream.listen((e) =>
+        Diagnostics.log('player', 'ERROR ${e.code}: ${e.message}'));
+
+    AudioSession.instance.then((session) {
+      session.interruptionEventStream.listen((event) => Diagnostics.log(
+          'focus',
+          event.begin
+              ? 'LOST to another app (${event.type.name})'
+              : 'returned (${event.type.name})'));
+      session.becomingNoisyEventStream.listen(
+          (_) => Diagnostics.log('focus', 'audio output disconnected'));
+      session.devicesChangedEventStream.listen((event) {
+        String names(Set<AudioDevice> devices) =>
+            devices.map((device) => device.type.name).join(', ');
+        Diagnostics.log('devices',
+            'added: ${names(event.devicesAdded)}; '
+            'removed: ${names(event.devicesRemoved)}');
+      });
+    });
+  }
+
+  // Controllers' requests the app doesn't handle, logged in case Android Auto
+  // relies on one of them.
+
+  void _logUnhandled(String request) =>
+      Diagnostics.log('request', 'UNHANDLED $request');
+
+  @override
+  Future<void> prepare() async => _logUnhandled('prepare()');
+
+  @override
+  Future<void> prepareFromMediaId(String mediaId,
+          [Map<String, dynamic>? extras]) async =>
+      _logUnhandled('prepareFromMediaId($mediaId)');
+
+  @override
+  Future<void> prepareFromSearch(String query,
+          [Map<String, dynamic>? extras]) async =>
+      _logUnhandled('prepareFromSearch($query)');
+
+  @override
+  Future<void> prepareFromUri(Uri uri, [Map<String, dynamic>? extras]) async =>
+      _logUnhandled('prepareFromUri($uri)');
+
+  @override
+  Future<void> playFromUri(Uri uri, [Map<String, dynamic>? extras]) async =>
+      _logUnhandled('playFromUri($uri)');
+
+  @override
+  Future<void> playMediaItem(MediaItem mediaItem) async =>
+      _logUnhandled('playMediaItem(${mediaItem.id})');
+
+  @override
+  Future<void> skipToNext() async => _logUnhandled('skipToNext()');
+
+  @override
+  Future<void> skipToPrevious() async => _logUnhandled('skipToPrevious()');
+
+  @override
+  Future<void> skipToQueueItem(int index) async =>
+      _logUnhandled('skipToQueueItem($index)');
+
+  @override
+  Future<dynamic> customAction(String name,
+          [Map<String, dynamic>? extras]) async =>
+      _logUnhandled('customAction($name)');
+
+  @override
+  Future<List<MediaItem>> search(String query,
+      [Map<String, dynamic>? extras]) async {
+    _logUnhandled('search($query)');
+    return const [];
+  }
+
+  @override
+  Future<void> click([MediaButton button = MediaButton.media]) {
+    Diagnostics.log('request', 'media button ${button.name}');
+    return super.click(button);
+  }
+
+  @override
+  Future<void> onTaskRemoved() {
+    Diagnostics.log('request', 'app swiped away');
+    return super.onTaskRemoved();
+  }
+
+  @override
+  Future<void> onNotificationDeleted() {
+    Diagnostics.log('request', 'notification dismissed');
+    return super.onNotificationDeleted();
+  }
+
+  String get _libraryState =>
+      mediaLibrary == null ? 'LIBRARY NOT READY' : 'library ready';
 
   /// Publishes the player's state to the media session (notification,
   /// Android Auto, lock screen, the app's own UI).
@@ -189,6 +308,9 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> play() async {
+    Diagnostics.log('request',
+        'play(), $_libraryState, episode requested: $_sourceRequested, '
+        'reload: $_needsReload, playing: ${_player.playing}');
     // Nothing loaded yet, e.g. the app was started in the background by
     // Android Auto or by the system's media resumption controls: resume the
     // last played episode instead of doing nothing.
@@ -233,7 +355,12 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   /// player. Giving focus up after a refusal makes it forget the request.
   Future<bool> _requestAudioFocus() async {
     for (var attempt = 1; attempt <= _focusAttempts; attempt++) {
-      if (await _setSessionActive(true)) return true;
+      final watch = Stopwatch()..start();
+      final granted = await _setSessionActive(true);
+      Diagnostics.log('focus',
+          'request $attempt ${granted ? 'granted' : 'REFUSED'} '
+          'in ${watch.elapsedMilliseconds}ms');
+      if (granted) return true;
       await _setSessionActive(false);
       logger.w('Audio focus refused (attempt $attempt of $_focusAttempts)');
       if (attempt < _focusAttempts) await Future.delayed(_focusRetryDelay);
@@ -243,27 +370,49 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<List<MediaItem>> getChildren(String parentMediaId,
-          [Map<String, dynamic>? options]) async =>
-      await mediaLibrary?.getChildren(parentMediaId) ?? const [];
+          [Map<String, dynamic>? options]) =>
+      Diagnostics.trace(
+        'request',
+        'getChildren($parentMediaId), $_libraryState',
+        () async =>
+            await mediaLibrary?.getChildren(parentMediaId) ??
+            const <MediaItem>[],
+        describe: (items) => '${items.length} items',
+      );
 
   @override
-  Future<MediaItem?> getMediaItem(String mediaId) async =>
-      mediaLibrary?.getMediaItem(mediaId);
+  Future<MediaItem?> getMediaItem(String mediaId) => Diagnostics.trace(
+        'request',
+        'getMediaItem($mediaId), $_libraryState',
+        () async => mediaLibrary?.getMediaItem(mediaId),
+        describe: (item) => item == null ? 'NOT FOUND' : 'found',
+      );
 
   @override
   Future<void> playFromMediaId(String mediaId,
       [Map<String, dynamic>? extras]) async {
-    await mediaLibrary?.playFromMediaId(mediaId);
+    await Diagnostics.trace(
+      'request',
+      'playFromMediaId($mediaId), $_libraryState',
+      () async => mediaLibrary?.playFromMediaId(mediaId),
+      describe: (found) => 'found: $found',
+    );
   }
 
   @override
   Future<void> playFromSearch(String query,
       [Map<String, dynamic>? extras]) async {
-    await mediaLibrary?.playFromSearch(query);
+    await Diagnostics.trace(
+      'request',
+      'playFromSearch($query), $_libraryState',
+      () async => mediaLibrary?.playFromSearch(query),
+      describe: (found) => 'found: $found',
+    );
   }
 
   @override
   Future<void> pause() async {
+    Diagnostics.log('request', 'pause(), starting: $_startingPlayback');
     _playRequest++;
     if (_startingPlayback) {
       // Paused while loading: don't play once loaded. The player itself
@@ -276,6 +425,7 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> stop() async {
+    Diagnostics.log('request', 'stop(), starting: $_startingPlayback');
     _cancelIdleTimer();
     _playRequest++;
     _startingPlayback = false;
@@ -433,7 +583,12 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     _needsReload = false;
     _resumePosition = initialPosition;
     try {
-      await _player.setAudioSource(source, initialPosition: initialPosition);
+      await Diagnostics.trace(
+        'player',
+        'load ${source is UriAudioSource ? source.uri : source} '
+            'at $initialPosition',
+        () => _player.setAudioSource(source, initialPosition: initialPosition),
+      );
       return true;
     } on PlayerException catch (e) {
       // Skip if another episode was loaded meanwhile: it reports its own errors.

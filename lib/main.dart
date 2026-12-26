@@ -25,6 +25,7 @@ import 'package:rockserwis_podcaster/screens/settings_page.dart';
 import 'package:rockserwis_podcaster/utils/app_theme_data.dart';
 import 'package:rockserwis_podcaster/utils/app_theme_mode.dart';
 import 'package:rockserwis_podcaster/utils/analytics.dart';
+import 'package:rockserwis_podcaster/utils/diagnostics.dart';
 import 'package:rockserwis_podcaster/utils/logger.dart';
 import 'package:rockserwis_podcaster/utils/shared_preferences_provider.dart';
 
@@ -32,18 +33,23 @@ import 'utils/firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Diagnostics.start();
 
   // Firebase initialization & settings
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
+  Diagnostics.log('app', 'Firebase ready');
+
   FlutterError.onError = (errorDetails) {
+    Diagnostics.log('app', 'UNCAUGHT Flutter error $errorDetails');
     FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
   };
 
   // Pass all uncaught asynchronous errors that aren't handled by the Flutter framework to Crashlytics
   PlatformDispatcher.instance.onError = (error, stack) {
+    Diagnostics.log('app', 'UNCAUGHT $error\n$stack');
     FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
     return true;
   };

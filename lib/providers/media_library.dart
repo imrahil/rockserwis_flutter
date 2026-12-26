@@ -3,6 +3,7 @@ import 'package:rockserwis_podcaster/api/api.dart';
 import 'package:rockserwis_podcaster/providers/audio_service.dart';
 import 'package:rockserwis_podcaster/providers/objectbox_repository.dart';
 import 'package:rockserwis_podcaster/providers/player_repository.dart';
+import 'package:rockserwis_podcaster/utils/diagnostics.dart';
 import 'package:rockserwis_podcaster/utils/media_library.dart';
 
 part 'media_library.g.dart';
@@ -16,6 +17,7 @@ part 'media_library.g.dart';
 @Riverpod(keepAlive: true)
 Future<MediaLibrary> mediaLibrary(Ref ref) async {
   final handler = await ref.watch(audioServiceProvider.future);
+  Diagnostics.log('app', 'audio handler ready, library not connected yet');
   final objectBox = await ref.watch(objectBoxProvider.future);
   final api = ref.watch(apiRepositoryProvider);
 
@@ -36,6 +38,7 @@ Future<MediaLibrary> mediaLibrary(Ref ref) async {
   );
 
   handler.mediaLibrary = library;
+  Diagnostics.log('app', 'library connected, logged in: ${api.isLogged()}');
   ref.onDispose(() => handler.mediaLibrary = null);
 
   return library;
