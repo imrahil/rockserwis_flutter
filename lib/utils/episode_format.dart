@@ -8,6 +8,10 @@ extension EpisodeFormat on Episode {
   /// The last seconds are usually a jingle: count them as finished.
   bool get isFinished => isStarted && progressFraction >= 0.97;
 
+  /// Whether it was played since the history was last cleared, which resets
+  /// [updatedAt] to the date that new episodes have.
+  bool get isInHistory => updatedAt?.isAfter(DateTime.utc(2000, 1, 2)) ?? false;
+
   double get progressFraction =>
       total > 0 ? (progress / total).clamp(0.0, 1.0) : 0;
 

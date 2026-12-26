@@ -201,14 +201,13 @@ Future<List<Episode>> historyEpisodes(Ref ref) async {
 @riverpod
 Future<List<Episode>> unfinishedEpisodes(Ref ref) async {
   final allEpisodesList = await ref.watch(allEpisodesProvider.future);
-  final clearedDate = DateTime.utc(2000, 1, 2);
 
   final unfinished = allEpisodesList
       .where((episode) =>
           episode.hasPodcast &&
           episode.isStarted &&
           !episode.isFinished &&
-          (episode.updatedAt?.isAfter(clearedDate) ?? false))
+          episode.isInHistory)
       .toList();
 
   unfinished.sort((a, b) => b.updatedAt!.compareTo(a.updatedAt!));
