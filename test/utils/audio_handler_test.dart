@@ -13,6 +13,7 @@ void main() {
   const audioSessionChannel = MethodChannel('com.ryanheise.audio_session');
   late FakeJustAudioPlatform platform;
   late MyAudioHandler handler;
+  late FakeAudioFocus focus;
   late List<PlayerException> errors;
   late StreamSubscription<PlayerException> errorsSubscription;
 
@@ -21,7 +22,8 @@ void main() {
         .setMockMethodCallHandler(audioSessionChannel, (_) async => null);
     platform = FakeJustAudioPlatform();
     JustAudioPlatform.instance = platform;
-    handler = MyAudioHandler();
+    focus = FakeAudioFocus();
+    handler = MyAudioHandler(setSessionActive: focus.setActive);
     errors = [];
     errorsSubscription = handler.playbackErrors.listen(errors.add);
   });
@@ -153,6 +155,93 @@ void main() {
     expect(errors.map((e) => e.code), [500]);
     expect(handler.playbackState.value.playing, isFalse);
   });
+
+  // In the car, Spotify and this app played at the same time: a refused
+  // request for audio focus was taken for a granted one the next time.
+  test('never plays without audio focus', () async {
+    focus.refusals = 100;
+
+    await play('a');
+    expect(handler.playbackState.value.playing, isFalse);
+    await handler.play();
+    expect(handler.playbackState.value.playing, isFalse);
+    expect(focus.held, isFalse);
+
+    focus.refusals = 0;
+    unawaited(handler.play());
+    await untilPlaying('a');
+    expect(focus.held, isTrue);
+  });
+
+  test('plays once audio focus is granted after a refusal', () async {
+    focus.refusals = 1;
+
+    await play('a');
+    await untilPlaying('a');
+    expect(focus.held, isTrue);
+  });
+
+  // Android refuses focus to a background app without a foreground service,
+  // which audio_service starts once the session reports playing.
+  test('reports playing before it requests audio focus', () async {
+    final playing = <bool>[];
+    focus.onRequest = () => playing.add(handler.playbackState.value.playing);
+
+    await play('a');
+    await untilPlaying('a');
+    await handler.pause();
+    unawaited(handler.play());
+    await untilPlaying('a');
+    await handler.stop();
+    unawaited(handler.play());
+    await settle();
+
+    expect(playing, [true, true, true]);
+  });
+
+  test('pausing while waiting for audio focus keeps it paused', () async {
+    focus.refusals = 1;
+
+    final loaded = play('a');
+    await focus.refused.first;
+    await handler.pause();
+    await loaded;
+    await settle();
+    expect(handler.playbackState.value.playing, isFalse);
+  });
+}
+
+/// Like audio_session on Android: a refused request is remembered, and
+/// reported as granted from then on, until focus is given up.
+class FakeAudioFocus {
+  /// How many of the next requests Android refuses.
+  int refusals = 0;
+
+  /// Whether Android really granted focus.
+  bool held = false;
+  bool _requested = false;
+  final _refused = StreamController<void>.broadcast();
+
+  Stream<void> get refused => _refused.stream;
+
+  /// Called for each request.
+  void Function()? onRequest;
+
+  Future<bool> setActive(bool active) async {
+    if (!active) {
+      _requested = held = false;
+      return true;
+    }
+    onRequest?.call();
+    if (_requested) return true;
+    _requested = true;
+    if (refusals > 0) {
+      refusals--;
+      _refused.add(null);
+      return false;
+    }
+    return held = true;
+  }
 }
 
 /// Stands in for just_audio's native players.

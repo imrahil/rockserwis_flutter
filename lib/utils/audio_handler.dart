@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
+import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:rockserwis_podcaster/utils/logger.dart';
 import 'package:rockserwis_podcaster/utils/media_library.dart';
@@ -27,6 +28,8 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   // minute), so a short loss of connection doesn't stop playback.
   final _player = AudioPlayer(
     useProxyForRequestHeaders: false,
+    // Audio focus is requested by [_requestAudioFocus] instead.
+    handleAudioSessionActivation: false,
     audioLoadConfiguration: const AudioLoadConfiguration(
       androidLoadControl: AndroidLoadControl(
         minBufferDuration: Duration(minutes: 10),
@@ -79,6 +82,21 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   /// through the player's error stream, but isn't a playback error.
   static const _abortedErrorCode = 10000000;
 
+  /// How often, and how long apart, audio focus is requested before giving up.
+  static const _focusAttempts = 3;
+  static const _focusRetryDelay = Duration(milliseconds: 300);
+
+  /// Requests (true) or gives up (false) audio focus. Returns whether that
+  /// succeeded. Replaced in tests.
+  final Future<bool> Function(bool active) _setSessionActive;
+
+  static Future<bool> _setAudioSessionActive(bool active) async =>
+      (await AudioSession.instance).setActive(active);
+
+  /// Changes each time playback is requested, paused or stopped, so a request
+  /// still waiting for audio focus can tell that it is out of date.
+  int _playRequest = 0;
+
   final _playbackErrors = StreamController<PlayerException>.broadcast();
 
   /// Emits once each time playback stops because of an error, so the UI can
@@ -92,7 +110,8 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     return source is UriAudioSource && source.uri.scheme.startsWith('http');
   }
 
-  MyAudioHandler() {
+  MyAudioHandler({Future<bool> Function(bool active)? setSessionActive})
+      : _setSessionActive = setSessionActive ?? _setAudioSessionActive {
     _player.playbackEventStream.listen((_) => _broadcastState());
     // just_audio reports a play request through `playing` right away, before
     // any playback event: publish it at once, so controllers such as Android
@@ -182,7 +201,44 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
       await _loadAndPlay(source, _resumePosition);
       return;
     }
-    await _player.play();
+
+    if (_player.playing) return;
+
+    // Report playback before requesting audio focus: that starts the
+    // foreground service, without which Android refuses focus to an app in
+    // the background.
+    final request = ++_playRequest;
+    _startingPlayback = true;
+    _broadcastState();
+    final focused = await _requestAudioFocus();
+    if (request != _playRequest) return;
+
+    // Reports `playing` at once, before the flag below is cleared.
+    final playback = focused ? _player.play() : null;
+    _startingPlayback = false;
+    _broadcastState();
+    await playback;
+  }
+
+  /// Asks Android for audio focus, which makes other apps (e.g. Spotify) stop
+  /// playing. Returns false if it was refused: playback must not start then.
+  ///
+  /// Android refuses focus to an app in the background until its foreground
+  /// service runs, and during calls. That service has only just been started
+  /// when Android Auto starts playback, so try a few times.
+  ///
+  /// just_audio could request focus itself, but audio_session remembers a
+  /// refused request as if it had been granted. The next attempt then played
+  /// without focus: at the same time as Spotify, which kept Android Auto's
+  /// player. Giving focus up after a refusal makes it forget the request.
+  Future<bool> _requestAudioFocus() async {
+    for (var attempt = 1; attempt <= _focusAttempts; attempt++) {
+      if (await _setSessionActive(true)) return true;
+      await _setSessionActive(false);
+      logger.w('Audio focus refused (attempt $attempt of $_focusAttempts)');
+      if (attempt < _focusAttempts) await Future.delayed(_focusRetryDelay);
+    }
+    return false;
   }
 
   @override
@@ -208,6 +264,7 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> pause() async {
+    _playRequest++;
     if (_startingPlayback) {
       // Paused while loading: don't play once loaded. The player itself
       // isn't playing yet, so it reports no change: publish it here.
@@ -220,6 +277,7 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<void> stop() async {
     _cancelIdleTimer();
+    _playRequest++;
     _startingPlayback = false;
     // Moving to the idle state makes audio_service stop its foreground service.
     await _player.stop();
@@ -310,6 +368,7 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   /// playing (see [_broadcastState]), not as paused, so that Android Auto
   /// opens its player.
   Future<bool> _loadAndPlay(AudioSource source, Duration position) async {
+    _playRequest++;
     _startingPlayback = true;
     _broadcastState();
 
@@ -318,7 +377,11 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     // or playback was paused, stopped or failed while this one loaded.
     if (!identical(source, _source) || !_startingPlayback) return loaded;
 
-    if (loaded) {
+    final focused = loaded && await _requestAudioFocus();
+    // The same can have happened while waiting for audio focus.
+    if (!identical(source, _source) || !_startingPlayback) return loaded;
+
+    if (focused) {
       // play() completes only when playback pauses, so don't wait for it.
       // It reports `playing` at once, before the flag below is cleared.
       unawaited(_player.play().catchError((Object e, StackTrace st) {
@@ -352,7 +415,10 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     if (!identical(source, _source)) return;
     // Also play if the streamed source was still loading to be played: this
     // load interrupted that one, so it is played from here.
-    if (loaded && (_player.playing || _startingPlayback)) {
+    final starting = _startingPlayback;
+    final focused = !loaded || !starting || await _requestAudioFocus();
+    if (!identical(source, _source)) return;
+    if (loaded && focused && (_player.playing || _startingPlayback)) {
       // play() completes only when playback pauses, so don't wait for it.
       unawaited(_player.play());
     }
