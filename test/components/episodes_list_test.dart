@@ -67,6 +67,7 @@ void main() {
     Future<void> pumpQueuedDownloads(
       WidgetTester tester, {
       required bool onWifi,
+      double progress = 0,
     }) async {
       final sharedPreferences = await SharedPreferences.getInstance();
       api = ApiRepository(
@@ -80,9 +81,9 @@ void main() {
             sharedPreferencesProvider.overrideWith((ref) => sharedPreferences),
             apiRepositoryProvider.overrideWith((ref) => api),
             currentEpisodeIdProvider.overrideWith((ref) => null),
-            // Every episode's download is queued but hasn't started.
+            // By default every download is queued but hasn't started.
             downloadProgressProvider
-                .overrideWith((ref, episodeId) => Stream.value(0.0)),
+                .overrideWith((ref, episodeId) => Stream.value(progress)),
             onWifiProvider.overrideWith((ref) => Stream.value(onWifi)),
           ],
           child: MaterialApp(
@@ -99,9 +100,7 @@ void main() {
       await tester.pump();
     }
 
-    // Download buttons, not the cover images' loading placeholders.
-    final downloadSpinners = find.byWidgetPredicate((widget) =>
-        widget is CircularProgressIndicator && widget.strokeWidth == 2);
+    final downloadSpinners = find.byType(DownloadProgressRing);
 
     testWidgets('shows downloads waiting for Wi-Fi', (tester) async {
       // "Wi-Fi only" is on by default.
@@ -133,6 +132,21 @@ void main() {
 
       expect(find.byIcon(Icons.wifi_off), findsNothing);
       expect(downloadSpinners, findsNWidgets(parsedMockEpisodes.length));
+    });
+
+    testWidgets('shows how far a download has come', (tester) async {
+      await pumpQueuedDownloads(tester, onWifi: true, progress: 0.426);
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(find.textContaining('Downloading 42%'),
+          findsNWidgets(parsedMockEpisodes.length));
+      final ring = tester.widget<CircularProgressIndicator>(find
+          .descendant(
+            of: downloadSpinners.first,
+            matching: find.byType(CircularProgressIndicator),
+          )
+          .first);
+      expect(ring.value, closeTo(0.426, 0.001));
     });
   });
 }

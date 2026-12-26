@@ -115,11 +115,6 @@ class EpisodeListTile extends ConsumerWidget {
     // the date is then what tells the episodes apart.
     final datedOnly = currentEpisode.name == currentPodcast?.podcastName;
     final title = datedOnly ? currentEpisode.longDate : currentEpisode.name;
-    final details = [
-      if (!datedOnly) currentEpisode.shortDate,
-      ?currentEpisode.statusLabel,
-    ].join(' · ');
-
     return Material(
       color: isCurrent ? scheme.surfaceContainerHigh : Colors.transparent,
       child: InkWell(
@@ -166,11 +161,9 @@ class EpisodeListTile extends ConsumerWidget {
                           const SizedBox(width: 6),
                         ],
                         Flexible(
-                          child: Text(
-                            details,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
+                          child: _EpisodeDetails(
+                            episode: currentEpisode,
+                            showDate: !datedOnly,
                           ),
                         ),
                       ],
@@ -193,6 +186,86 @@ class EpisodeListTile extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The episode's date and status, or how far its download has come.
+class _EpisodeDetails extends ConsumerWidget {
+  const _EpisodeDetails({required this.episode, required this.showDate});
+
+  final Episode episode;
+  final bool showDate;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final progress = episode.downloadedPath == null &&
+            ref.watch(downloadSettingsProvider).downloadsEnabled
+        ? ref.watch(downloadProgressProvider(episode.episodeId)).value
+        : null;
+    final downloading = progress != null && progress > 0 && progress < 1;
+
+    return Text(
+      [
+        if (showDate) episode.shortDate,
+        if (downloading)
+          'Downloading ${(progress * 100).floor()}%'
+        else
+          ?episode.statusLabel,
+      ].join(' · '),
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+        // Keeps the text from shifting as the percentage counts up.
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+  }
+}
+
+/// A download's progress as a ring around a stop symbol. Spins while
+/// [progress] is 0: the download is queued or connecting.
+class DownloadProgressRing extends StatelessWidget {
+  const DownloadProgressRing({super.key, required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    Widget ring(double? value) => CircularProgressIndicator(
+          value: value,
+          strokeWidth: 3,
+          strokeCap: StrokeCap.round,
+          trackGap: 3,
+          // The current Material 3 look, with a gap between ring and track.
+          // ignore: deprecated_member_use
+          year2023: false,
+          color: scheme.primary,
+          backgroundColor: scheme.surfaceContainerHighest,
+        );
+
+    return SizedBox.square(
+      dimension: 30,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (progress > 0)
+            // Progress arrives in steps: glide between them.
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: progress),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 500),
+              curve: Curves.easeOutCubic,
+              builder: (context, value, _) => ring(value),
+            )
+          else
+            ring(null),
+          Icon(Icons.stop_rounded, size: 16, color: scheme.onSurface),
+        ],
       ),
     );
   }
@@ -236,14 +309,7 @@ class DownloadButton extends ConsumerWidget {
       }
 
       return IconButton(
-        icon: SizedBox(
-          height: 20,
-          width: 20,
-          child: CircularProgressIndicator(
-            value: progress > 0 ? progress : null,
-            strokeWidth: 2,
-          ),
-        ),
+        icon: DownloadProgressRing(progress: progress),
         tooltip: 'Cancel download',
         onPressed: () => ref
             .read(downloadRepositoryProvider)
