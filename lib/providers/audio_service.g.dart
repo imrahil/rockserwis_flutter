@@ -46,4 +46,4 @@ final class AudioServiceProvider
   }
 }
 
-String _$audioServiceHash() => r'139ced0e9b0690addb3a4c0b793f30ac84ff6a11';
+String _$audioServiceHash() => r'37c6ef9ef33bfc1829437268cea19239a87d5a8f';

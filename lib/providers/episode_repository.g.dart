@@ -343,7 +343,7 @@ final class UnfinishedEpisodesProvider
 }
 
 String _$unfinishedEpisodesHash() =>
-    r'842cfccbf44dce1e3da583f27812b76b68d1eb66';
+    r'00aa35c12dd58894af5f52e5dd803b2349e30fcc';
 
 /// Fetches all favorited episodes from the database.
 

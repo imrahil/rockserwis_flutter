@@ -86,6 +86,63 @@ void main() {
     expect(errors, isEmpty);
   });
 
+  group('volume boost', () {
+    test('is off by default', () async {
+      await play('a');
+      await untilPlaying('a');
+
+      expect(platform.boostEnabled, isFalse);
+    });
+
+    test('set before playback applies once an episode plays', () async {
+      await handler.setVolumeBoost(8);
+      await play('a');
+      await untilPlaying('a');
+
+      expect(platform.boostEnabled, isTrue);
+      expect(platform.boostGain, 8);
+    });
+
+    test('changes while an episode plays', () async {
+      await play('a');
+      await untilPlaying('a');
+
+      await handler.setVolumeBoost(12);
+      expect(platform.boostEnabled, isTrue);
+      expect(platform.boostGain, 12);
+
+      await handler.setVolumeBoost(0);
+      expect(platform.boostEnabled, isFalse);
+      expect(handler.playbackState.value.playing, isTrue);
+    });
+
+    test('is kept after playback was stopped', () async {
+      await play('a');
+      await untilPlaying('a');
+      await handler.setVolumeBoost(4);
+      await handler.stop();
+      platform.boostEnabled = null;
+
+      await play('b');
+      await untilPlaying('b');
+
+      expect(platform.boostEnabled, isTrue);
+      expect(platform.boostGain, 4);
+    });
+
+    test('that fails does not stop playback', () async {
+      await play('a');
+      await untilPlaying('a');
+      platform.boostFails = true;
+
+      await handler.setVolumeBoost(8);
+      await settle();
+
+      expect(handler.playbackState.value.playing, isTrue);
+      expect(errors, isEmpty);
+    });
+  });
+
   test('the media session reports connecting, then playing', () async {
     await play('a');
     await untilPlaying('a');
@@ -252,6 +309,13 @@ class FakeJustAudioPlatform extends JustAudioPlatform {
   /// How many loads were aborted by another load.
   int aborted = 0;
 
+  /// The state of the player's loudness effect.
+  bool? boostEnabled;
+  double? boostGain;
+
+  /// Whether changing the loudness effect fails.
+  bool boostFails = false;
+
   /// Whether loads wait for [finishLoads].
   bool slowLoads = false;
   Completer<void> _loadGate = Completer();
@@ -270,8 +334,14 @@ class FakeJustAudioPlatform extends JustAudioPlatform {
   }
 
   @override
-  Future<AudioPlayerPlatform> init(InitRequest request) async =>
-      _players[request.id] = FakePlayer(request.id, this);
+  Future<AudioPlayerPlatform> init(InitRequest request) async {
+    final boost = request.androidAudioEffects
+        .whereType<AndroidLoudnessEnhancerMessage>()
+        .single;
+    boostEnabled = boost.enabled;
+    boostGain = boost.targetGain;
+    return _players[request.id] = FakePlayer(request.id, this);
+  }
 
   @override
   Future<DisposePlayerResponse> disposePlayer(
@@ -383,6 +453,25 @@ class FakePlayer extends AudioPlayerPlatform {
     _playing = null;
     _broadcast();
     return PauseResponse();
+  }
+
+  @override
+  Future<AudioEffectSetEnabledResponse> audioEffectSetEnabled(
+    AudioEffectSetEnabledRequest request,
+  ) async {
+    if (platform.boostFails) throw PlatformException(code: 'error');
+    platform.boostEnabled = request.enabled;
+    return AudioEffectSetEnabledResponse();
+  }
+
+  @override
+  Future<AndroidLoudnessEnhancerSetTargetGainResponse>
+      androidLoudnessEnhancerSetTargetGain(
+    AndroidLoudnessEnhancerSetTargetGainRequest request,
+  ) async {
+    if (platform.boostFails) throw PlatformException(code: 'error');
+    platform.boostGain = request.targetGain;
+    return AndroidLoudnessEnhancerSetTargetGainResponse();
   }
 
   @override
