@@ -10,8 +10,8 @@ import 'package:rockserwis_podcaster/utils/logger.dart';
 /// ```text
 /// root (AudioService.browsableRootId)
 ///   ├─ recent_episodes     → playable episodes, most recently played first
-///   ├─ favorite_episodes   → playable episodes
 ///   ├─ favorite_podcasts   → podcast:<podcastId> folders
+///   ├─ favorite_episodes   → playable episodes
 ///   └─ all_podcasts        → podcast:<podcastId> folders
 /// podcast:<podcastId>      → playable episodes, newest first
 /// recent (AudioService.recentRootId) → the last played episode
@@ -309,18 +309,18 @@ class MediaLibrary {
       extras: const {_playableStyleKey: _listStyle},
     ),
     MediaItem(
-      id: favoriteEpisodesId,
-      title: 'Favourites',
-      artUri: drawableUri('ic_auto_favorite'),
-      playable: false,
-      extras: const {_playableStyleKey: _listStyle},
-    ),
-    MediaItem(
       id: favoritePodcastsId,
       title: 'Favourite podcasts',
       artUri: drawableUri('ic_auto_star'),
       playable: false,
       extras: const {_browsableStyleKey: _gridStyle},
+    ),
+    MediaItem(
+      id: favoriteEpisodesId,
+      title: 'Favourites',
+      artUri: drawableUri('ic_auto_favorite'),
+      playable: false,
+      extras: const {_playableStyleKey: _listStyle},
     ),
     MediaItem(
       id: allPodcastsId,

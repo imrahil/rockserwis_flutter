@@ -101,8 +101,8 @@ void main() {
 
       expect(ids(root), [
         MediaLibrary.recentEpisodesId,
-        MediaLibrary.favoriteEpisodesId,
         MediaLibrary.favoritePodcastsId,
+        MediaLibrary.favoriteEpisodesId,
         MediaLibrary.allPodcastsId,
       ]);
       expect(root.every((item) => item.playable == false), isTrue);
@@ -116,14 +116,14 @@ void main() {
 
       expect(root.map((item) => item.artUri.toString()), [
         'android.resource://com.imrahil.rockserwis_podcaster/drawable/ic_auto_recent',
-        'android.resource://com.imrahil.rockserwis_podcaster/drawable/ic_auto_favorite',
         'android.resource://com.imrahil.rockserwis_podcaster/drawable/ic_auto_star',
+        'android.resource://com.imrahil.rockserwis_podcaster/drawable/ic_auto_favorite',
         'android.resource://com.imrahil.rockserwis_podcaster/drawable/ic_auto_podcasts',
       ]);
       expect(root.map((item) => item.extras), [
         {playableStyle: 1},
-        {playableStyle: 1},
         {browsableStyle: 2},
+        {playableStyle: 1},
         {browsableStyle: 2},
       ]);
     });
