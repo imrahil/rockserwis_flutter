@@ -53,8 +53,23 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   late MediaItem localMediaItem;
 
   /// What Android Auto can browse and play. Set by mediaLibraryProvider once
-  /// the database is open; until then the browse tree is empty.
-  MediaLibrary? mediaLibrary;
+  /// the database is open; until then requests wait, see [_waitForLibrary].
+  MediaLibrary? get mediaLibrary => _mediaLibrary;
+  MediaLibrary? _mediaLibrary;
+  set mediaLibrary(MediaLibrary? library) {
+    _mediaLibrary = library;
+    if (library == null) {
+      if (_libraryReady.isCompleted) _libraryReady = Completer();
+    } else if (!_libraryReady.isCompleted) {
+      _libraryReady.complete();
+    }
+  }
+
+  /// Completes once [mediaLibrary] is set.
+  Completer<void> _libraryReady = Completer();
+
+  /// How long requests wait for [mediaLibrary], in case it fails to load.
+  final Duration _libraryTimeout;
 
   /// Whether an episode has been loaded since the app started. Set before the
   /// source is loaded, so a source that fails to load is not retried by
@@ -115,8 +130,11 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     return source is UriAudioSource && source.uri.scheme.startsWith('http');
   }
 
-  MyAudioHandler({Future<bool> Function(bool active)? setSessionActive})
-      : _setSessionActive = setSessionActive ?? _setAudioSessionActive {
+  MyAudioHandler({
+    Future<bool> Function(bool active)? setSessionActive,
+    Duration libraryTimeout = const Duration(seconds: 10),
+  })  : _setSessionActive = setSessionActive ?? _setAudioSessionActive,
+        _libraryTimeout = libraryTimeout {
     _player.playbackEventStream.listen((_) => _broadcastState());
     // just_audio reports a play request through `playing` right away, before
     // any playback event: publish it at once, so controllers such as Android
@@ -192,13 +210,39 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
     ));
   }
 
+  /// Returns [mediaLibrary], waiting for it while the app starts, or null if
+  /// it doesn't load in time.
+  ///
+  /// When Android Auto starts the app, its first requests can arrive before
+  /// the database is open. Answering them at once showed an empty list, or
+  /// ignored the episode that was picked.
+  Future<MediaLibrary?> _waitForLibrary() async {
+    if (_mediaLibrary == null) {
+      await _libraryReady.future.timeout(_libraryTimeout, onTimeout: () {
+        logger.w('The media library was not ready in $_libraryTimeout');
+      });
+    }
+    return _mediaLibrary;
+  }
+
+  /// Like [_waitForLibrary], for a request to play something. Returns null
+  /// too if playback was paused, stopped or requested again while waiting.
+  Future<MediaLibrary?> _waitForLibraryToPlay() async {
+    if (_mediaLibrary != null) return _mediaLibrary;
+    final request = ++_playRequest;
+    final library = await _waitForLibrary();
+    return request == _playRequest ? library : null;
+  }
+
   @override
   Future<void> play() async {
     // Nothing loaded yet, e.g. the app was started in the background by
     // Android Auto or by the system's media resumption controls: resume the
     // last played episode instead of doing nothing.
-    final library = mediaLibrary;
-    if (!_sourceRequested && library != null) {
+    if (!_sourceRequested) {
+      final library = await _waitForLibraryToPlay();
+      // Nothing can be resumed, or this request is out of date.
+      if (library == null) return;
       if (await library.playLastPlayed()) return;
     }
     final source = _source;
@@ -249,22 +293,22 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   @override
   Future<List<MediaItem>> getChildren(String parentMediaId,
           [Map<String, dynamic>? options]) async =>
-      await mediaLibrary?.getChildren(parentMediaId) ?? const [];
+      await (await _waitForLibrary())?.getChildren(parentMediaId) ?? const [];
 
   @override
   Future<MediaItem?> getMediaItem(String mediaId) async =>
-      mediaLibrary?.getMediaItem(mediaId);
+      (await _waitForLibrary())?.getMediaItem(mediaId);
 
   @override
   Future<void> playFromMediaId(String mediaId,
       [Map<String, dynamic>? extras]) async {
-    await mediaLibrary?.playFromMediaId(mediaId);
+    await (await _waitForLibraryToPlay())?.playFromMediaId(mediaId);
   }
 
   @override
   Future<void> playFromSearch(String query,
       [Map<String, dynamic>? extras]) async {
-    await mediaLibrary?.playFromSearch(query);
+    await (await _waitForLibraryToPlay())?.playFromSearch(query);
   }
 
   @override

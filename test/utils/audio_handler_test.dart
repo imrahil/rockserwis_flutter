@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:just_audio_platform_interface/just_audio_platform_interface.dart';
 import 'package:rockserwis_podcaster/utils/audio_handler.dart';
+import 'package:rockserwis_podcaster/utils/media_library.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -84,6 +85,79 @@ void main() {
     expect(platform.loads, ['b']);
     expect(platform.aborted, 0);
     expect(errors, isEmpty);
+  });
+
+  // Android Auto starts the app and sends its first requests before the
+  // database is open: they were answered with an empty list, or ignored.
+  group('requests before the media library is ready', () {
+    late FakeMediaLibrary library;
+
+    setUp(() => library = FakeMediaLibrary());
+
+    test('to browse are answered once it is', () async {
+      final children = handler.getChildren('root');
+      final found = handler.getMediaItem('episode:a');
+      await settle();
+      handler.mediaLibrary = library;
+
+      expect((await children).single.id, 'episode:a');
+      expect((await found)?.id, 'episode:a');
+    });
+
+    test('to play are carried out once it is', () async {
+      final request = handler.playFromMediaId('episode:a');
+      await settle();
+      expect(library.requests, isEmpty);
+      handler.mediaLibrary = library;
+      await request;
+      expect(library.requests, ['episode:a']);
+    });
+
+    test('to resume play the last episode once it is', () async {
+      final request = handler.play();
+      await settle();
+      handler.mediaLibrary = library;
+      await request;
+      expect(library.requests, ['last played']);
+    });
+
+    test('to play only carry out the latest', () async {
+      final requests = [
+        handler.play(),
+        handler.playFromMediaId('episode:a'),
+        handler.playFromSearch('b'),
+      ];
+      await settle();
+      handler.mediaLibrary = library;
+      await Future.wait(requests);
+      expect(library.requests, ['search b']);
+    });
+
+    test('to play are dropped when paused meanwhile', () async {
+      final requests = [handler.playFromMediaId('episode:a')];
+      await handler.pause();
+      requests.add(handler.play());
+      await handler.stop();
+      handler.mediaLibrary = library;
+      await Future.wait(requests);
+      expect(library.requests, isEmpty);
+    });
+
+    test('stop waiting if it never is', () async {
+      final handler = MyAudioHandler(
+        setSessionActive: focus.setActive,
+        libraryTimeout: const Duration(milliseconds: 20),
+      );
+      expect(await handler.getChildren('root'), isEmpty);
+      expect(await handler.getMediaItem('episode:a'), isNull);
+      await handler.playFromMediaId('episode:a');
+      await handler.play();
+      expect(handler.playbackState.value.playing, isFalse);
+
+      // It loaded after all, e.g. because the user tapped "Retry".
+      handler.mediaLibrary = library;
+      expect(await handler.getChildren('root'), hasLength(1));
+    });
   });
 
   group('volume boost', () {
@@ -298,6 +372,37 @@ class FakeAudioFocus {
       return false;
     }
     return held = true;
+  }
+}
+
+/// A library with one episode, that records what it was asked to play.
+class FakeMediaLibrary extends Fake implements MediaLibrary {
+  final requests = <String>[];
+
+  static const _item = MediaItem(id: 'episode:a', title: 'a');
+
+  @override
+  Future<List<MediaItem>> getChildren(String parentMediaId) async => [_item];
+
+  @override
+  Future<MediaItem?> getMediaItem(String mediaId) async => _item;
+
+  @override
+  Future<bool> playFromMediaId(String mediaId) async {
+    requests.add(mediaId);
+    return true;
+  }
+
+  @override
+  Future<bool> playFromSearch(String query) async {
+    requests.add('search $query');
+    return true;
+  }
+
+  @override
+  Future<bool> playLastPlayed() async {
+    requests.add('last played');
+    return true;
   }
 }
 
