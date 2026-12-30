@@ -27,8 +27,9 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
   //
   // Buffer up to 15 minutes ahead when streaming (the default is under a
   // minute), so a short loss of connection doesn't stop playback.
-  final _player = AudioPlayer(
+  late final _player = AudioPlayer(
     useProxyForRequestHeaders: false,
+    audioPipeline: AudioPipeline(androidAudioEffects: [_loudnessEnhancer]),
     // Audio focus is requested by [_requestAudioFocus] instead.
     handleAudioSessionActivation: false,
     audioLoadConfiguration: const AudioLoadConfiguration(
@@ -44,6 +45,10 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
       ),
     ),
   );
+
+  /// Makes episodes louder, see [setVolumeBoost]. Disabled by default.
+  final _loudnessEnhancer = AndroidLoudnessEnhancer();
+
   Timer? _idleTimer;
 
   late MediaItem localMediaItem;
@@ -467,6 +472,19 @@ class MyAudioHandler extends BaseAudioHandler with SeekHandler {
 
   @override
   Future<void> seek(Duration position) => _player.seek(position);
+
+  /// Plays episodes [decibels] louder than they were published; 0 turns the
+  /// boost off. Applies at once to the playing episode, and to later ones.
+  Future<void> setVolumeBoost(double decibels) async {
+    try {
+      await _loudnessEnhancer.setTargetGain(decibels);
+      await _loudnessEnhancer.setEnabled(decibels > 0);
+      logger.i('Volume boost set to $decibels dB');
+    } catch (e, st) {
+      // Playing at the published volume is better than not playing.
+      logger.e('Could not set the volume boost', error: e, stackTrace: st);
+    }
+  }
 
   Duration customRewind() {
     final currentPosition = _player.position;

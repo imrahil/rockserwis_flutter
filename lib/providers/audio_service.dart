@@ -1,13 +1,18 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:rockserwis_podcaster/providers/volume_boost.dart';
 import 'package:rockserwis_podcaster/utils/audio_handler.dart';
 import 'package:rockserwis_podcaster/utils/media_library.dart';
+import 'package:rockserwis_podcaster/utils/shared_preferences_provider.dart';
 
 part 'audio_service.g.dart';
 
 @Riverpod(keepAlive: true)
 Future<MyAudioHandler> audioService(Ref ref) async {
-  return await AudioService.init(
+  // volumeBoostProvider needs the preferences to be loaded.
+  await ref.read(sharedPreferencesProvider.future);
+
+  final handler = await AudioService.init(
     builder: () => MyAudioHandler(),
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'com.imrahil.rockserwis.podcaster',
@@ -25,4 +30,14 @@ Future<MyAudioHandler> audioService(Ref ref) async {
       androidBrowsableRootExtras: MediaLibrary.rootExtras,
     ),
   );
+
+  // Applied here and not by the settings page, so the boost also works when
+  // Android Auto starts the app without any UI.
+  ref.listen(
+    volumeBoostProvider,
+    (_, boost) => handler.setVolumeBoost(boost.decibels),
+    fireImmediately: true,
+  );
+
+  return handler;
 }

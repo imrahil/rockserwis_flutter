@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:rockserwis_podcaster/api/api.dart';
 import 'package:rockserwis_podcaster/app_routes.dart';
 import 'package:rockserwis_podcaster/providers/download_settings.dart';
+import 'package:rockserwis_podcaster/providers/volume_boost.dart';
 import 'package:rockserwis_podcaster/utils/analytics.dart';
 import 'package:rockserwis_podcaster/utils/app_theme_mode.dart';
 
@@ -33,6 +34,7 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(appThemeModeProvider);
+    final volumeBoost = ref.watch(volumeBoostProvider);
     final settings = ref.watch(downloadSettingsProvider);
     final settingsNotifier = ref.read(downloadSettingsProvider.notifier);
 
@@ -54,6 +56,26 @@ class SettingsPage extends ConsumerWidget {
               onSelectionChanged: (selection) => ref
                   .read(appThemeModeProvider.notifier)
                   .setTheme(selection.single),
+            ),
+          ),
+          const _SectionHeader(title: 'Playback'),
+          const ListTile(
+            leading: Icon(Icons.volume_up),
+            title: Text('Volume boost'),
+            subtitle: Text('Makes quiet episodes louder'),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+            child: SegmentedButton<VolumeBoost>(
+              segments: [
+                for (final boost in VolumeBoost.values)
+                  ButtonSegment(value: boost, label: Text(boost.label)),
+              ],
+              selected: {volumeBoost},
+              showSelectedIcon: false,
+              onSelectionChanged: (selection) => ref
+                  .read(volumeBoostProvider.notifier)
+                  .setBoost(selection.single),
             ),
           ),
           _SectionHeader(title: 'Downloads'),
